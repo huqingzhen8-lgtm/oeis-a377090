@@ -136,10 +136,16 @@
 {\LARGE\bfseries\sffamily\color{ink}Surjectivity and Logarithmic Deviation of OEIS A377090}\par
 \vspace{0.35em}
 {\normalsize\sffamily Qingzhen Hu \quad---\quad November 2026}\par
+\vspace{0.15em}
+{\small\sffamily Tianjin University of Technology \quad\textbar\quad \href{mailto:hu160180707@163.com}{hu160180707@163.com}}\par
 \vspace{0.5em}
 
 \noindent{\small\textbf{\sffamily\color{ink}Abstract.}\enspace
-The integer sequence \href{https://oeis.org/A377090}{OEIS A377090} starts at $a_0 = 0$ and selects at each step $n \ge 1$ the unvisited integer $a_n$ of smallest absolute value whose distance $|a_n - a_{n-1}|$ from the previous term is prime, breaking ties in favor of the positive candidate. N.~J.~A.~Sloane conjectured on April~30, 2025 that this greedy walk visits every integer, while M.~F.~Hasler conjectured on February~21, 2025 that $\de_n := \bigl||a_n| - n/2\bigr| = O(\log n)$ and specifically $\de_n < 2\log(n+2)$ for all $n \ge 0$ (verified up to $n \le 10^5$). We prove unconditionally that Sloane's surjectivity conjecture holds, with a quantitative prefix coverage lower bound $k_n \ge c_1 n / (\log n)^4$, whereas Hasler's logarithmic bound fails infinitely often: $\limsup_{n\to\infty}\de_n/\log(n+2) = \infty$. We also certify using exact rational arithmetic that the earliest counterexample to $\de_n < 2\log(n+2)$ occurs at $n = 370313$, where $a_n = -185183$ and $\de_n = 26.5$. Throughout this paper, $\log$ denotes the natural logarithm. The proofs of Theorems~\ref{thm:ergodic}, \ref{thm:prefix}, and the asymptotic part of Theorem~\ref{thm:gap} are purely analytic and combinatorial, relying on no numerical computation.}
+The greedy walk \href{https://oeis.org/A377090}{OEIS A377090} sets $a_0 = 0$ and selects for each $n \ge 1$ the unvisited integer $a_n$ of smallest $|a_n|$ with $|a_n - a_{n-1}| \in \PP$ (breaking ties positively). N.~J.~A.~Sloane (2025) conjectured surjectivity onto $\Z$, while M.~F.~Hasler (2025) observed that $\Delta_n := \lvert a_n\rvert - n/2$ stays small and conjectured for $\de_n := \lvert\Delta_n\rvert = \lvert\,\lvert a_n\rvert - n/2\,\rvert$ that $\de_n = O(\log n)$ and probably $\de_n < 2\log(n+2)$ ($n \le 10^5$). We prove surjectivity unconditionally, establish $k_n \ge c_1 n/(\log n)^4$, and refute Hasler's bounds: $\limsup_{n\to\infty}\de_n/\log(n+2) = \infty$ (hence at least one of $\Delta_n/\log(n+2)$ or $-\Delta_n/\log(n+2)$ is unbounded above). Separating $\Delta_n$ ($\Delta_3 = -1/2$) gives $D_+ + D_- \ge (q - p)/4$ and $\max_{[p,q]}\de_n \ge (q - p)/8$ across consecutive primes $p < q$, holding universally for \emph{any} injective prime-step sequence regardless of greedy choice. The earliest violation of $\de_n < 2\log(n+2)$ is $n = 370313$ ($a_n = -185183$, $\Delta_n = +26.5$), followed at $n = 370320$ ($\Delta_n = -28.0$). In Lean~4, combinatorial lemmas and all $51$ pre-violation bounds hold in the kernel, Theorems~\ref{thm:ergodic}--\ref{thm:gap} assume typed Goldbach/Westzynthius interfaces, and $0 \le n \le 370340$ is verified by executing \texttt{a377090\_cert} alongside exact-rational Python scripts. Asymptotic proofs are non-numerical, and $\log$ is natural.}
+
+\vspace{0.25em}
+\noindent{\small\textbf{\sffamily\color{ink}2020 Mathematics Subject Classification.}\enspace 11B83, 11A41, 11P32, 68V20.\par
+\noindent\textbf{\sffamily\color{ink}Keywords.}\enspace OEIS A377090, greedy prime-distance walk, surjectivity, binary Goldbach problem, prime gaps, exact rational certification, Lean~4.}
 
 \begin{accentbox}{Main Results}
 \begin{theorem}[Surjectivity onto $\Z$]\label{thm:ergodic}
@@ -170,7 +176,13 @@ so every fixed constant multiple of $\log(n+2)$ fails infinitely often. Specific
 \end{theorem}
 \end{accentbox}
 
-\section{Preliminaries: Greedy Barrier and Binary Goldbach Lower Bounds}
+\stephead{Background and organization.}
+Sequence \href{https://oeis.org/A377090}{OEIS A377090} was introduced by R.~Sigrist (October~2024) as a prime-difference analogue of greedy integer walks on $\Z$, and investigated by M.~F.~Hasler (February~2025, who observed that $\lvert a_n\rvert - n/2$ remains small, conjectured $\de_n = \lvert\,\lvert a_n\rvert - n/2\,\rvert = O(\log n)$, and proposed $\de_n < 2\log(n+2)$ for all $n \ge 0$, verified empirically up to $n = 10^5$) and N.~J.~A.~Sloane (April~2025, who conjectured completeness over $\Z$). In this paper we resolve both conjectures completely: Section~1 establishes the combinatorial greedy-barrier lemma and derives a uniform binary Goldbach lower bound from the classical log-weighted Goldbach mean-square estimate; Section~2 proves Theorem~\ref{thm:ergodic} directly via a two-hop Goldbach bridge and quantified infinite descent; Section~3 gives a self-contained second proof yielding the stronger quantitative coverage rate of Theorem~\ref{thm:prefix} using only finite prefix arguments and elementary Chebyshev estimates; Section~4 proves the universal asymmetric excursion bound $D_+ + D_- \ge (q - p)/4$ for arbitrary injective prime-step sequences, deduces Lemma~\ref{lem:prime-gap}, and establishes Theorem~\ref{thm:gap} asymptotically from Westzynthius's prime-gap theorem; Section~5 certifies the earliest violation $n = 370313$ without floating-point arithmetic; and Section~6 summarizes the three verification tiers in our Lean~4 formalization, executable certified generator, and reproducibility checks (\url{https://github.com/huqingzhen8-lgtm/oeis-a377090}).
+
+\section{Preliminaries: Notation, Greedy Barrier, and Goldbach Bounds}
+
+\stephead{Notation.}
+Throughout the paper, $\{a_n\}_{n \ge 0}$ denotes \textup{A377090} ($a_0 = 0$), $\PP$ the set of prime numbers, $V := \{a_n : n \ge 0\}$ the full value set, $S_n := \{a_0, \ldots, a_n\}$ the $n$-th prefix, $k_n := \min\{|h| : h \in \Z \setminus S_n\}$ its omitted-radius bound, and $M_n := \max_{0 \le j \le n} |a_j|$ its maximum prefix radius. For $b \in \Z$, let $N(b) := \{y \in \Z : |y - b| \in \PP\}$ be its prime-distance neighborhood, and for $m \in \Z_{\ge 1}$ let $r(m) := \#\{(u, v) \in \PP^2 : u + v = m\}$ count ordered prime-pair representations. Finally, define the \emph{signed deviation} $\Delta_n := \lvert a_n\rvert - n/2$ (note that $a_0, a_1, a_2, a_3 = 0, 2, -1, 1$ already gives $\Delta_3 = 1 - 3/2 = -1/2 < 0$), the \emph{unsigned absolute deviation} $\de_n := \lvert\Delta_n\rvert = \lvert\,\lvert a_n\rvert - n/2\,\rvert \ge 0$, and its doubled integerized counterpart $d_n := \lvert 2\lvert a_n\rvert - n\rvert = 2\de_n \in \Z_{\ge 0}$ used in exact rational certification in Section~\ref{sec:comp} (with $\max(\Delta_n, 0) = \max(2\lvert a_n\rvert - n, 0)/2$ and $\max(-\Delta_n, 0) = \max(n - 2\lvert a_n\rvert, 0)/2$). We keep strictly distinct (i)~the signed deviation $\Delta_n$, (ii)~one-sided upper bounds on $\Delta_n$ or $-\Delta_n$, (iii)~the absolute deviation $\de_n = \lvert\Delta_n\rvert$, and (iv)~Hasler's explicit inequality $\de_n < 2\log(n+2)$ versus his asymptotic conjecture $\de_n = O(\log n)$; Theorem~\ref{thm:gap} refutes both two-sided statements for $\de_n$, whereas separate unboundedness of $\Delta_n/\log(n+2)$ or $(-\Delta_n)/\log(n+2)$ remains open (see Section~4). All logarithms are natural.
 
 Because there are infinitely many primes, any finite prefix leaves infinitely many integers at prime distance from the current term. Thus the greedy walk never terminates and produces an infinite sequence $\{a_n\}_{n \ge 0}$ of pairwise distinct integers. Since every bounded interval of integers is finite, the walk can visit any bounded interval only finitely many times, whence
 \[
@@ -178,7 +190,7 @@ Because there are infinitely many primes, any finite prefix leaves infinitely ma
 \]
 
 \begin{lemma}[Omitted-Point Neighborhood Bound]\label{lem:missed}
-Let $\PP$ denote the set of primes, $V := \{a_n : n \ge 0\}$, and $N(b) := \{y \in \Z : |y - b| \in \PP\}$ for each $b \in \Z$. If $b \notin V$, then
+If $b \notin V$, then
 \begin{equation}\label{eq:missed-bound}
   \#\bigl(N(b) \cap V\bigr) \le 2|b|.
 \end{equation}
@@ -197,70 +209,115 @@ Since $a_0 = 0$ cannot occur as a successor $a_{j+1}$, the bound sharpens to $2|
 \end{remark}
 
 \begin{lemma}[Uniform Binary Goldbach Lower Bound]\label{lem:goldbach}
-For each positive integer $m$, let $r(m) := \#\{(u,v) \in \PP^2 : u + v = m\}$ count ordered prime-pair representations of $m$. There exists an absolute constant $c > 0$ such that, for every fixed $A > 0$ and all sufficiently large $X$, all even integers $m \in [X/2, X]$ except at most $O_A\bigl(X/(\log X)^A\bigr)$ satisfy
+There exist absolute constants $c > 0$ and $X_0 \ge 16$ (both independent of $A$) such that, for every fixed $A > 0$, there is a constant $C_A > 0$ (depending only on $A$) for which every $X \ge X_0$ satisfies
 \begin{equation}\label{eq:goldbach-lb}
-  r(m) \ge \frac{cX}{(\log X)^2}.
+  \#\left\{m \in \left[\frac{X}{2}, X\right] \cap 2\Z :\; r(m) < \frac{cX}{(\log X)^2}\right\} \le \frac{C_A X}{(\log X)^A}.
 \end{equation}
 \end{lemma}
 
 \begin{proof}
-By the classical mean-square estimate of Chudakov, van der Corput, and Estermann for binary Goldbach representations (see Vaughan~\cite{vaughan1972}, p.~22), for every fixed $B > 0$ we have
+Set $X_0 := 16$. For $m \in \Z_{\ge 1}$, define the von~Mangoldt convolution, prime log-weighted representation count, and twin-prime singular series by
 \[
-  \sum_{\substack{m \le X \\ 2 \mid m}} \bigl|r(m) - J(m)\mathfrak{S}(m)\bigr|^2 \ll_B \frac{X^3}{(\log X)^B},
+  R_{\Lambda}(m) := \sum_{\substack{u+v=m \\ u,v \ge 1}} \Lambda(u)\Lambda(v), \qquad
+  R(m) := \sum_{\substack{p+q=m \\ p,q \in \PP}} (\log p)(\log q), \qquad
+  \mathfrak{S}(m) := 2\Pi_2 \prod_{\substack{p \mid m \\ p>2}}\frac{p-1}{p-2} \quad (2 \mid m),
 \]
-where $\mathfrak{S}(m) = 0$ for odd $m$ (so restricting to even $m$ is immediate) and
+where $\Pi_2 := \prod_{p>2}\bigl(1 - (p-1)^{-2}\bigr) > 0.66$ is the twin-prime constant (and $\mathfrak{S}(m) = 0$ for odd $m$). Notice two elementary comparisons for all $1 \le m \le X$: first, every prime $p \le m \le X$ satisfies $0 \le \log p \le \log X$, whence
+\begin{equation}\label{eq:R-to-r}
+  R(m) \le (\log X)^2\, r(m);
+\end{equation}
+second, any pair $(u, v)$ counted in $R_{\Lambda}(m) - R(m)$ has at least one coordinate equal to a proper prime power $p^k \le m \le X$ with $k \ge 2$. Since each $k \in [2, \log_2 X]$ admits at most $\sqrt{X}$ primes $p \le X^{1/k}$, there are at most $\sqrt{X}\log_2 X$ proper prime powers at most $X$, and each summand contributes at most $(\log X)^2$, giving
 \[
-  J(m) := \sum_{\substack{u+v=m \\ u,v \ge 2}} (\log u \log v)^{-1}.
+  0 \le R_{\Lambda}(m) - R(m) \le 2\sqrt{X}\,(\log_2 X)(\log X)^2,
+  \qquad
+  \sum_{\substack{m \le X \\ 2 \mid m}} \lvert R_{\Lambda}(m) - R(m)\rvert^2 \le 4 X^2 (\log_2 X)^2 (\log X)^4.
 \]
-For every even $m \in [X/2, X]$, there are $\gg X$ pairs $(u,v)$ with $u+v=m$ and $u,v \ge X/8$, giving $J(m) \gg X/(\log X)^2$ uniformly on $[X/2, X]$. Meanwhile, the singular series for even $m$ satisfies the uniform positive lower bound
+
+By the classical circle-method mean-square estimate of Chudakov~\cite{chudakov1938}, van~der~Corput~\cite{vandercorput1937}, and Estermann~\cite{estermann1938} for binary Goldbach representations weighted by $\Lambda$ (see Vaughan~\cite{vaughan1972}, p.~22, Vaughan~\cite{vaughan1997}, Section~3.2 for the minor-arc $L^2$ analysis, and Montgomery--Vaughan~\cite{montgomery_vaughan1975} for stronger exceptional-set bounds), every fixed $A > 0$ satisfies
 \[
-  \mathfrak{S}(m) = 2\prod_{p>2}\left(1 - \frac{1}{(p-1)^2}\right)\prod_{\substack{p \mid m \\ p>2}}\frac{p-1}{p-2} \ge 2\prod_{p>2}\left(1 - \frac{1}{(p-1)^2}\right) > 0,
+  \sum_{\substack{m \le X \\ 2 \mid m}} \lvert R_{\Lambda}(m) - m\,\mathfrak{S}(m)\rvert^2 \ll_A \frac{X^3}{(\log X)^A}.
 \]
-with products over odd primes (where the factor $2$ is the local parity factor at $p = 2$ for even $m$). Hence there exists an absolute constant $c_0 > 0$ such that $J(m)\mathfrak{S}(m) \ge 2c_0 X/(\log X)^2$ for all sufficiently large $X$ and all even $m \in [X/2, X]$. Setting $c := c_0$ (independent of $A$), each even $m \in [X/2, X]$ violating~\eqref{eq:goldbach-lb} contributes at least $\bigl(cX/(\log X)^2\bigr)^2 \gg X^2/(\log X)^4$ to the mean-square sum. Taking $B := A + 4$ shows that at most $O_A\bigl(X/(\log X)^A\bigr)$ exceptional even integers can occur in $[X/2, X]$.
+Applying $(u + v)^2 \le 2u^2 + 2v^2$ with the prime-power bound $4X^2(\log_2 X)^2(\log X)^4 \ll_A X^3/(\log X)^A$ yields a constant $C'_A > 0$ (depending only on $A$, absorbing the finite initial range $X \ge X_0$ where $X^3/(\log X)^A$ is bounded away from $0$) such that for all $X \ge X_0$,
+\[
+  \sum_{\substack{m \le X \\ 2 \mid m}} \lvert R(m) - m\,\mathfrak{S}(m)\rvert^2 \le \frac{C'_A X^3}{(\log X)^A}.
+\]
+
+Define the absolute constant $c := \frac{1}{2}\Pi_2 > 0$ (completely independent of $A$). Since $(p-1)/(p-2) > 1$ for every odd prime $p \mid m$, every even integer $m \in [X/2, X]$ satisfies $\mathfrak{S}(m) \ge 2\Pi_2$ and hence $m\,\mathfrak{S}(m) \ge \Pi_2 X = 2cX$. For every $m \in \mathcal{E}(X) := \bigl\{m \in [X/2, X] \cap 2\Z : r(m) < cX/(\log X)^2\bigr\}$, inequality~\eqref{eq:R-to-r} implies $R(m) \le (\log X)^2 r(m) < cX$, so
+\[
+  \lvert R(m) - m\,\mathfrak{S}(m)\rvert \ge m\,\mathfrak{S}(m) - R(m) > 2cX - cX = cX.
+\]
+Summing over $\mathcal{E}(X)$ gives
+\[
+  \#\mathcal{E}(X) \cdot c^2 X^2 \le \sum_{m \in \mathcal{E}(X)} \lvert R(m) - m\,\mathfrak{S}(m)\rvert^2 \le \frac{C'_A X^3}{(\log X)^A},
+\]
+and dividing by $c^2 X^2$ establishes~\eqref{eq:goldbach-lb} with $C_A := C'_A/c^2$. Notice that $c = \frac{1}{2}\Pi_2$ and $X_0 = 16$ are absolute constants, completely independent of $A$.
 \end{proof}
 
 \section{Proof of Theorem~\ref{thm:ergodic}: Two-Hop Goldbach Bridges and Infinite Descent}
 
 \begin{ideabox}
-Suppose for contradiction that some integer is permanently omitted. Lemma~\ref{lem:missed} lets us fix two omitted integers $h_0, h_1$ of opposite parity. Given any integer $t$ with $|t|$ large, we choose $h \in \{h_0, h_1\}$ of opposite parity to $t$, put $X = |t - h|$, and move one small prime step $p \le H = \lfloor X/(\log X)^3\rfloor$ toward $t$ to reach a new omitted point $b$. Because $|b| \approx H$, Lemma~\ref{lem:missed} caps the visited neighbors of $b$ at $2|b| \ll X/(\log X)^3$, whereas Lemma~\ref{lem:goldbach} produces $\gg X/(\log X)^2$ two-prime bridges $z$ connecting $b$ and $t$. The extra $\log X$ factor breaks through the greedy barrier, forcing a permanently omitted neighbor $z$ of $t$ with $|z| < |t|$.
+Suppose for contradiction that some integer is permanently omitted. Lemma~\ref{lem:missed} lets us fix two omitted integers $h_0, h_1$ of opposite parity and put $K := \max(|h_0|, |h_1|)$. We compute a single explicit threshold $T_0$ valid uniformly for both parities of $t$ whenever $|t| \ge T_0$: choosing $h \in \{h_0, h_1\}$ of opposite parity to $t$, setting $X = |t - h| \ge T_0 - K$, and taking one small prime hop $p \le H = \lfloor X/(\log X)^3\rfloor$ toward $t$ reaches a new omitted point $b$. Because $|b| \le K + H$, Lemma~\ref{lem:missed} caps visited neighbors of $b$ at $2|b| \ll X/(\log X)^3$, whereas Lemma~\ref{lem:goldbach} gives $\ge cX/(\log X)^2$ two-prime bridges $z$ connecting $b$ and $t$, forcing $z \notin V \supseteq S_n$ with $|z| < |t|$.
 \end{ideabox}
 
 \begin{proof}[Proof of Theorem~\ref{thm:ergodic}]
-Assume for contradiction that $\Z \setminus V \ne \emptyset$. Pick any omitted integer; by Lemma~\ref{lem:missed}, adding any sufficiently large odd prime produces another omitted integer. Thus we may fix two permanently omitted integers $h_0, h_1 \in \Z \setminus V$ with $h_0 \equiv 0 \pmod 2$ and $h_1 \equiv 1 \pmod 2$.
+Assume for contradiction that $\Z \setminus V \ne \emptyset$. Pick any $b_0 \in \Z \setminus V$; by Lemma~\ref{lem:missed}, for all sufficiently large odd primes $p_0$, $b_0 + p_0 \notin V$ and has parity opposite to $b_0$. Thus we may fix two permanently omitted integers $h_0, h_1 \in \Z \setminus V$ with $h_0 \equiv 0 \pmod 2$ and $h_1 \equiv 1 \pmod 2$, and set $K := \max(|h_0|, |h_1|)$.
 
-Let $t \in \Z$ have sufficiently large absolute value, and choose $h \in \{h_0, h_1\}$ of opposite parity to $t$. Define
+\stephead{Uniform threshold $T_0$ across both parities.}
+Let $c > 0$ and $X_0 \ge 16$ be the constants from Lemma~\ref{lem:goldbach}, and let $C_6 > 0$ be its exceptional-set constant for $A = 6$. By Chebyshev's prime-counting lower bound, there exist absolute constants $c_\pi > 0$ and $N_\pi \ge 16$ (for instance $c_\pi = 1/4$, $N_\pi = 16$, proved inside our Lean formalization) such that $\pi(y) \ge c_\pi y / \log y$ for all $y \ge N_\pi$. Since $(\log X)^k / X \to 0$ and $\log X \to \infty$ as $X \to \infty$, we may fix a single real threshold $X_{\mathrm{thresh}} \ge \max(X_0, 16)$—depending only on $K, c, C_6, c_\pi, N_\pi$, and completely independent of any future target integer $t$ or its parity—such that for every real $X \ge X_{\mathrm{thresh}}$,
+\begin{align}
+  \log X &> \max(2, c_\pi), \qquad 2(\log X)^3 \le X, \qquad N_\pi + 1 \le \frac{X}{(\log X)^3}, \label{eq:T0-i}\\
+  \frac{c_\pi X}{2(\log X)^4} &> 2 + 2K, \qquad \frac{c_\pi}{2}(\log X)^2 > C_6, \label{eq:T0-ii}\\
+  \frac{c}{2}\log X &> 2, \qquad \frac{cX}{2(\log X)^2} > 2K + 2. \label{eq:T0-iii}
+\end{align}
+Define the uniform integer threshold
 \[
-  s := \operatorname{sgn}(t - h) \in \{\pm 1\},\qquad X := |t - h|,\qquad H := \left\lfloor \frac{X}{(\log X)^3} \right\rfloor.
+  T_0 := \lceil X_{\mathrm{thresh}} \rceil + K + 1.
 \]
-Since $t$ and $h$ have opposite parity, $X$ is a positive odd integer and $t = h + sX$.
+Now let $t \in \Z$ be \textbf{any} integer with $|t| \ge T_0$ (of either parity). Choose $h \in \{h_0, h_1\}$ of opposite parity to $t$ (specifically $h := h_1$ if $2 \mid t$, and $h := h_0$ otherwise), and define
+\[
+  s := \operatorname{sgn}(t - h) \in \{\pm 1\}, \qquad X := |t - h|, \qquad H := \left\lfloor \frac{X}{(\log X)^3} \right\rfloor.
+\]
+Because $t$ and $h$ have opposite parity, $X$ is a positive odd integer and $t = h + sX$. Moreover, by the triangle inequality, $X = |t - h| \ge |t| - |h| \ge T_0 - K \ge \lceil X_{\mathrm{thresh}} \rceil + 1 > X_{\mathrm{thresh}}$, so~\eqref{eq:T0-i}--\eqref{eq:T0-iii} hold simultaneously for $X$, regardless of the parity or sign of $t$.
 
 \stephead{Step 1: Choosing the first prime hop $p$.}
-For every odd prime $p \le H$, when $X$ is sufficiently large we have $H \le X/2$, so $X - p$ is an even integer in $[X/2, X]$. By the prime number theorem, there are $\gg H/\log H \gg X/(\log X)^4$ such primes $p \le H$. We exclude two classes of primes:
+By~\eqref{eq:T0-i}, $H > X/(\log X)^3 - 1 \ge N_\pi \ge 16$ and $H \le X/(\log X)^3 \le X/2$. Since $2(\log H) \le 2\log X$ and $c_\pi < \log X$, Chebyshev's bound gives the number of odd primes $p \le H$ as
+\[
+  \pi(H) - 1 \ge \frac{c_\pi H}{\log H} - 1 \ge \frac{c_\pi\bigl(X/(\log X)^3 - 1\bigr)}{\log X} - 1 = \frac{c_\pi X}{(\log X)^4} - \frac{c_\pi}{\log X} - 1 > \frac{c_\pi X}{(\log X)^4} - 2.
+\]
+For every odd prime $p \le H$, $X - p$ is an even integer in $[X/2, X]$. Among these odd primes $p \le H$, we exclude two classes:
 \begin{enumerate}[label=(\arabic*), leftmargin=2.2em, itemsep=2pt, topsep=2pt]
-  \item primes $p$ for which $h + sp \in V$: since $h \notin V$ and $h + sp \in N(h)$, Lemma~\ref{lem:missed} limits these to at most $2|h|$;
-  \item primes $p$ for which $X - p$ violates~\eqref{eq:goldbach-lb}: as the integers $X - p$ are distinct even numbers in $[X/2, X]$, Lemma~\ref{lem:goldbach} with $A = 6$ limits these to at most $O\bigl(X/(\log X)^6\bigr)$.
+  \item primes $p$ for which $h + sp \in V$: since $h \notin V$ and $h + sp \in N(h)$, Lemma~\ref{lem:missed} limits these to at most $2|h| \le 2K$;
+  \item primes $p$ for which $r(X - p) < cX/(\log X)^2$: since the integers $X - p$ are distinct even integers in $[X/2, X]$, Lemma~\ref{lem:goldbach} with $A = 6$ limits these to at most $C_6 X/(\log X)^6$.
 \end{enumerate}
-Together, at most $2|h| + O\bigl(X/(\log X)^6\bigr) = o\bigl(X/(\log X)^4\bigr)$ primes are excluded. Hence, for sufficiently large $|t|$ (and thus sufficiently large $X$), there exists an odd prime $p \le H$ such that
+Using~\eqref{eq:T0-ii}, the total number of excluded odd primes satisfies
+\[
+  2K + \frac{C_6 X}{(\log X)^6} < \left(\frac{c_\pi X}{2(\log X)^4} - 2\right) + \frac{c_\pi X}{2(\log X)^4} = \frac{c_\pi X}{(\log X)^4} - 2 < \pi(H) - 1.
+\]
+Hence at least one odd prime $p \le H$ survives both exclusions, yielding
 \[
   b := h + sp \notin V \qquad\text{and}\qquad r(X - p) \ge \frac{cX}{(\log X)^2}.
 \]
 
-\stephead{Step 2: Building common neighbors and infinite descent.}
+\stephead{Step 2: Building common neighbors and rigorous infinite descent.}
 Each ordered prime representation $X - p = u + v$ ($u, v \in \PP$) defines an integer
 \[
-  z := b + su = t - sv.
+  z := b + su = t - sv = h + s(p + u).
 \]
-Then $|z - b| = u \in \PP$ and $|t - z| = v \in \PP$, so $z \in N(b) \cap N(t)$. Because $p, u, v > 0$, the points $h, b, z, t$ appear in strictly monotonic order along the direction $s$ from $h$ toward $t$. Moreover, distinct ordered pairs $(u, v)$ have distinct first coordinates $u$ and hence produce distinct integers $z$, yielding at least $r(X - p) \ge cX/(\log X)^2$ candidates $z$. On the other hand, since $b \notin V$, Lemma~\ref{lem:missed} gives
+Then $|z - b| = u \in \PP$ and $|t - z| = v \in \PP$, so $z \in N(b) \cap N(t)$. Distinct ordered pairs $(u, v)$ have distinct first coordinates $u$ and hence produce distinct integers $z$, yielding at least $r(X - p) \ge cX/(\log X)^2$ candidates $z$. On the other hand, since $b \notin V$ and $|b| \le |h| + H \le K + H$, Lemma~\ref{lem:missed} and~\eqref{eq:T0-iii} give
 \[
-  \#\bigl(N(b) \cap V\bigr) \le 2|b| \le 2|h| + 2H \le 2|h| + \frac{2X}{(\log X)^3} < \frac{cX}{(\log X)^2}
+  \#\bigl(N(b) \cap V\bigr) \le 2|b| \le 2K + \frac{2X}{(\log X)^3} < \frac{cX}{2(\log X)^2} + \frac{cX}{2(\log X)^2} = \frac{cX}{(\log X)^2} \le r(X - p).
 \]
-for all sufficiently large $X$. Consequently, at least one of these integers $z$ lies outside $V$. Since $|t| > |h|$ for large $|t|$ and $z$ lies strictly between $h$ and $t$, it follows that $|z| < |t|$.
+Consequently, at least one ordered representation $X - p = u + v$ produces $z \in (N(b) \cap N(t)) \setminus V$. Since $p, u, v = X - p - u > 0$, we have $\lambda := (p + u)/X \in (0, 1)$, so $z = h + s(p + u) = (1 - \lambda)h + \lambda(h + sX) = (1 - \lambda)h + \lambda t$. Because $|h| \le K < T_0 \le |t|$, the triangle inequality forces $|z| \le (1 - \lambda)|h| + \lambda|t| < |t|$.
 
-Because $\{h_0, h_1\}$ is fixed, we can choose a single threshold $T_0 > 0$ valid for both parities of $t$ whenever $|t| \ge T_0$. Since $|a_n| \to \infty$, there exists $N_0$ such that $|a_n| \ge T_0$ for all $n \ge N_0$. Applying the construction to $t = a_n$ ($n \ge N_0$) yields an unvisited neighbor $z \in N(a_n) \setminus V$ with $|z| < |a_n|$, which is still available at step $n + 1$. The greedy rule forces
+In summary, there exists a \textbf{single} $T_0 > 0$ such that for every $t \in \Z$ with $|t| \ge T_0$, there is $z = z(t) \in \Z$ satisfying
 \[
-  |a_{n+1}| \le |z| < |a_n| \qquad (\forall\, n \ge N_0).
+  z \notin V, \qquad |z| < |t|, \qquad |t - z| \in \PP.
 \]
-Thus $\{|a_n|\}_{n \ge N_0}$ would be an infinite strictly decreasing sequence of nonnegative integers, a contradiction. Therefore $V = \Z$, and pairwise distinctness completes the proof.
+Since $|a_n| \to \infty$, fix $N_0 \ge 0$ such that $|a_n| \ge T_0$ for all $n \ge N_0$. For each $n \ge N_0$, setting $t := a_n$ yields an integer $z_n := z(a_n) \notin V$ with $|z_n| < |a_n|$ and $|a_n - z_n| \in \PP$. Because $z_n \notin V$ means $z_n$ never appears anywhere in the \textbf{entire} infinite sequence $\{a_k\}_{k \ge 0}$, we automatically have $z_n \notin S_n = \{a_0, \ldots, a_n\} \subseteq V$, regardless of how $z_n$ depends on $n$. Therefore $z_n$ is still unvisited at step $n + 1$, making it an eligible candidate for $a_{n+1}$. The greedy rule forces
+\[
+  |a_{n+1}| \le |z_n| < |a_n| \qquad (\forall\, n \ge N_0).
+\]
+By induction on $m \ge 0$, $|a_{N_0 + m}| + m \le |a_{N_0}|$ for every $m \ge 0$, contradicting $m = |a_{N_0}| + 1$. Therefore $V = \Z$, and pairwise distinctness completes the proof.
 \end{proof}
 
 \section{Independent Proof of Theorem~\ref{thm:prefix}: Quantitative Prefix Coverage}
@@ -270,57 +327,116 @@ Throughout this section we work strictly inside a finite prefix $S := S_n = \{a_
 \begin{lemma}[Control of the Maximum Prefix Radius]\label{lem:max-radius}
 For $n \ge 2$, let $M := \max_{y \in S} |y|$. Then
 \begin{equation}\label{eq:M-bound}
-  \frac{n}{2} \le M \ll n\log(2n), \qquad L := \log(2M) \asymp \log(2n).
+  \frac{n}{2} \le M \le 17\,n\log(2n), \qquad L := \log(2M) \asymp \log(2n).
 \end{equation}
 \end{lemma}
 
 \begin{proof}
-Since $S \subseteq [-M, M] \cap \Z$ contains $n + 1$ distinct integers, $2M + 1 \ge n + 1$, so $M \ge n/2$. As $n \ge 2$, we have $M \ge 1 > |a_0|$. Let $a_{j_0}$ ($1 \le j_0 \le n$) be the first term in $S$ with $|a_{j_0}| = M$, and let $y := a_{j_0-1}$ be its predecessor, so $0 \le |y| \le M - 1$. Set $s = 1$ if $y \ge 0$ and $s = -1$ if $y < 0$. For every prime $p \le M - 1$, define $w_p := y - sp$; then $|w_p| = \bigl||y| - p\bigr| < M$ and $|y - w_p| = p \in \PP$. If some prime $p \le M - 1$ gave $w_p \notin \{a_0, \ldots, a_{j_0-1}\}$, then $w_p$ would be an eligible candidate at step $j_0$ with $|w_p| < M = |a_{j_0}|$, contradicting the greedy rule. Hence the distinct integers $w_p$ ($p \le M - 1$) all lie in $\{a_0, \ldots, a_{j_0-1}\} \subseteq S \setminus \{a_{j_0}\}$. Therefore $\pi(M - 1) \le n$, which by the prime number theorem gives $M \ll n\log(2n)$. Combined with $M \ge n/2$, this implies $L = \log(2M) \asymp \log(2n)$.
+Since $S \subseteq [-M, M] \cap \Z$ contains $n + 1$ distinct integers, $2M + 1 \ge n + 1$, so $M \ge n/2$. As $n \ge 2$, we have $M \ge 1 > |a_0|$. Let $a_{j_0}$ ($1 \le j_0 \le n$) be the first term in $S$ with $|a_{j_0}| = M$, and let $y := a_{j_0-1}$ be its predecessor, so $0 \le |y| \le M - 1$. Set $s = 1$ if $y \ge 0$ and $s = -1$ if $y < 0$. For every prime $p \le M - 1$, define $w_p := y - sp$; then $|w_p| = \lvert\,\lvert y\rvert - p\,\rvert < M$ and $|y - w_p| = p \in \PP$. If some prime $p \le M - 1$ gave $w_p \notin \{a_0, \ldots, a_{j_0-1}\}$, then $w_p$ would be an eligible candidate at step $j_0$ with $|w_p| < M = |a_{j_0}|$, contradicting the greedy rule. Hence the distinct integers $w_p$ ($p \le M - 1$) all lie in $\{a_0, \ldots, a_{j_0-1}\} \subseteq S \setminus \{a_{j_0}\}$, proving $\pi(M - 1) \le n$.
+
+If $M \le 16$, then $M \le 16 < 34\log 4 \le 17 n \log(2n)$ since $n \ge 2$. If $M \ge 17$, Chebyshev's prime-counting lower bound gives $n \ge \pi(M - 1) \ge (M - 1)/(4\log(M - 1))$. Because $\log t \le t/e < t/2$ for all $t > 0$ (applied to $t = \sqrt{M - 1}$), we have $\log(M - 1) = 2\log\sqrt{M - 1} < \sqrt{M - 1}$, whence $\sqrt{M - 1}/4 < n$, i.e., $M - 1 < 16 n^2 \le (2n)^4$. Taking logarithms yields $\log(M - 1) < 4\log(2n)$, and substituting back gives $M - 1 \le 4n\log(M - 1) < 16n\log(2n)$; since $n\log(2n) \ge 2\log 4 > 1$, we obtain $M \le 17 n \log(2n)$ universally (the Lean formalization executes this same Chebyshev inversion using $\log t \le t - 1$, yielding another explicit universal constant $C_M$). Combined with $M \ge n/2$, this implies $L = \log(2M) \asymp \log(2n)$.
 \end{proof}
 
 \begin{proof}[Proof of Theorem~\ref{thm:prefix}]
-Assume $n$ is sufficiently large, put $k := k_n = \min\{|h| : h \in \Z \setminus S\}$, and let $M, L$ be as in Lemma~\ref{lem:max-radius}.
+Assume $n$ is sufficiently large (with explicit threshold $N_1$ specified in Step~3), put $k := k_n = \min\{|h| : h \in \Z \setminus S\}$, and let $M := M_n$ and $L := \log(2M)$ satisfy $n/2 \le M \le C_M n \log(2n)$ by Lemma~\ref{lem:max-radius} (with explicit $C_M = 17$).
 
 \stephead{Step 1: Two prefix-omitted points of opposite parity.}
 For any $h \in \Z \setminus S$, repeating the proof of Lemma~\ref{lem:missed} for indices $j < n$ with $a_j \in N(h) \cap S$ shows that $a_{j+1} \in [-|h|, |h|] \cap \Z \setminus \{h\}$. Allowing for the final term $a_n$, we obtain
 \begin{equation}\label{eq:prefix-missed}
   \#\bigl(N(h) \cap S\bigr) \le 2|h| + 1.
 \end{equation}
-Choose $h \in \Z \setminus S$ with $|h| = k$. Among the smallest $2k + 2$ odd primes,~\eqref{eq:prefix-missed} allows at most $2k + 1$ primes $p$ with $h + p \in S$, so at least one odd prime $p$ satisfies $h' := h + p \notin S$. Then $h$ and $h'$ have opposite parity. Since the $j$-th prime is $O(j\log(2j))$, setting $K := \max(1, |h|, |h'|)$ yields
-\[
-  K \ll (k + 1)\log(2k + 2).
-\]
+Choose $h \in \Z \setminus S$ with $|h| = k \ge 1$. Among the smallest $2k + 2$ odd primes,~\eqref{eq:prefix-missed} allows at most $2k + 1$ primes $p$ with $h + p \in S$, so at least one odd prime $p$ satisfies $h' := h + p \notin S$. Then $h$ and $h'$ have opposite parity. Applying the same Chebyshev inversion from Lemma~\ref{lem:max-radius} to $\pi(p_j) = j + 1$ (indexing $p_0 = 2$) gives $p_j \le C_p(j + 1)\log\bigl(2(j + 1)\bigr)$ for every $j \ge 0$ (explicitly with $C_p = 17$: immediate for $p_j \le 13$, while for $p_j \ge 16$ it follows from $j + 1 = \pi(p_j) \ge p_j/(4\log p_j) > \sqrt{p_j}/4$). Since the chosen odd prime satisfies $p \le p_{2k+2}$, where $(2k + 2) + 1 = 2k + 3 \le 3(k + 1)$ and $\log\bigl(6(k + 1)\bigr) = \log 3 + \log\bigl(2(k + 1)\bigr) \le 2\log\bigl(2(k + 1)\bigr)$ (for $k \ge 1$), we get $p \le 6C_p (k + 1)\log\bigl(2(k + 1)\bigr)$. Adding $k \le (1/\log 2)(k + 1)\log\bigl(2(k + 1)\bigr)$, setting $K := \max(1, |h|, |h'|)$ with $C_K := 6C_p + 1/\log 2$ gives
+\begin{equation}\label{eq:K-bound}
+  K \le C_K (k + 1)\log\bigl(2(k + 1)\bigr).
+\end{equation}
 
-\stephead{Step 2: Dyadic exceptional set and $3/4$-contraction steps.}
-Consider even integers $m \in [1, 2M]$. Treat all even $m \le \sqrt{M}$ as exceptional, and cover $(\sqrt{M}, 2M]$ by dyadic intervals $(X_i/2, X_i]$ with $X_i := 2M/2^i > \sqrt{M}$. Applying Lemma~\ref{lem:goldbach} with $A = 4$ on each dyadic interval (where $\log X_i \asymp \log(2M) = L$ and $\log X_i \le L$), the total number of exceptional even integers across $(\sqrt{M}, 2M]$ is $\sum_{X_i > \sqrt{M}} O(X_i/L^4) = O(M/L^4)$, and $m \le \sqrt{M}$ adds only $O(\sqrt{M}) = o(M/L^4)$. Thus every non-exceptional even integer $m \in (X_i/2, X_i] \subseteq (\sqrt{M}, 2M]$ satisfies
+\stephead{Step 2a: Dyadic exceptional set.}
+Apply Lemma~\ref{lem:goldbach} with $A = 4$, obtaining constants $c > 0$, $X_0 \ge 16$, and $C_4 > 0$. Fix $M_0 \ge 16$ large enough that $2M_0 \ge 2X_0^2$ and $(\log(2M))^8 < M/2$ for all $M \ge M_0$; thus every $M \ge M_0$ satisfies $\sqrt{M} \ge X_0$, $L = \log(2M) \ge \log 32 > 1$, and $L^4 < \sqrt{M}$. Define the exceptional even set
 \[
-  r(m) \ge \frac{cX_i}{(\log X_i)^2} \ge \frac{cm}{L^2}.
+  E_{\mathrm{even}} := \left\{m \in [1, 2M] \cap 2\Z :\; r(m) < \frac{cm}{L^2}\right\},
 \]
-Fix an absolute constant $C \ge 6$ large enough that $\frac{1}{2}cC > 4$ and $\frac{cT}{2L^2} = \frac{1}{2}cC(K + 1) > 4K + 2$ for large $n$, where
-\[
-  T := C(K + 1)L^2.
-\]
-Let $x := a_j$ be any starting term with $j < n$ and $|x| \ge T$ (if $T > M$, no such index $j$ exists and Step~3 holds trivially). Pick $b \in \{h, h'\}$ of the same parity as $x$. Because $|b| \le K < T \le |x| \le M$, the difference $m := |x - b|$ is a positive even integer satisfying
-\[
-  \frac{|x|}{2} \le |x| - K \le m \le |x| + K < 2|x| \le 2M,
-\]
-and in particular $m \ge T/2$. If $m$ is non-exceptional, then $r(m) > 4K + 2$. Let $U(m)$ denote the number of \textbf{unordered} prime pairs $\{u, v\}$ with $u + v = m$. Since at most one diagonal pair $u = v = m/2$ can occur, $r(m) \le 2U(m)$, so $U(m) > 2K + 1$. Taking the smaller summand $u \le m/2$ from each unordered pair gives more than $2K + 1$ distinct integers
-\[
-  z := b + \operatorname{sgn}(x - b)u.
-\]
-Each $z$ satisfies $|z - b| = u \in \PP$ and $|x - z| = v \in \PP$, so $z \in N(b) \cap N(x)$. By~\eqref{eq:prefix-missed}, $\#\bigl(N(b) \cap S\bigr) \le 2|b| + 1 \le 2K + 1$, so at least one such $z$ lies in $\Z \setminus S$. Being eligible at step $j + 1$, this $z$ forces
-\[
-  |a_{j+1}| \le |z| \le |b| + \frac{m}{2} \le K + \frac{|x| + K}{2} = \frac{|x|}{2} + \frac{3K}{2} \le \frac{3}{4}|x|,
-\]
-where the final inequality uses $|x| \ge T \ge 6K$.
+and partition $E_{\mathrm{even}}$ at $\sqrt{M}$:
+\begin{enumerate}[label=(\arabic*), leftmargin=2.2em, itemsep=2pt, topsep=2pt]
+  \item Even $m \le \sqrt{M}$ contribute at most $\sqrt{M} \le M/L^4$ (since $L^4 \sqrt{M} \le \sqrt{M}\sqrt{M} = M$).
+  \item Cover $(\sqrt{M}, 2M]$ by dyadic intervals $(X_i/2, X_i]$ where $X_i := 2M/2^i > \sqrt{M} \ge X_0$ ($0 \le i \le \lfloor \log_2(2M)\rfloor$). For any $m \in (X_i/2, X_i]$, $2 \le M$ and $\sqrt{M} < X_i$ yield $2M \le M^2 < X_i^4$, hence $L = \log(2M) \le 4\log X_i$ and $(\log X_i)^{-4} \le 256/L^4$. Since $m \le X_i$ and $\log X_i \le L$, any $m \in E_{\mathrm{even}} \cap (X_i/2, X_i]$ satisfies $r(m) < cm/L^2 \le cX_i/(\log X_i)^2$. Lemma~\ref{lem:goldbach} ($A = 4$) therefore limits block $i$ to at most $C_4 X_i/(\log X_i)^4 \le 256 C_4 (2M \cdot 2^{-i})/L^4 = 512 C_4 (M/L^4) 2^{-i}$ elements. Summing $\sum_{i \ge 0} 2^{-i} = 2$ gives at most $1024 C_4 M/L^4$ exceptional even integers in $(\sqrt{M}, 2M]$.
+\end{enumerate}
+Combining both ranges yields
+\begin{equation}\label{eq:Eeven-bound}
+  \#E_{\mathrm{even}} \le \frac{C_{\mathrm{exc}} M}{L^4}, \qquad C_{\mathrm{exc}} := 1 + 1024\,C_4.
+\end{equation}
 
-\stephead{Step 3: Segmenting by exceptional steps.}
-Call a starting index $j \in \{0, \ldots, n - 1\}$ \emph{exceptional} if either $|a_j| < T$ or $m = |a_j - b|$ belongs to the exceptional set above. Distinctness allows at most $2T + 1 = O(T)$ indices with $|a_j| < T$. Furthermore, each exceptional even $m \in [1, 2M]$ corresponds to at most four integers $x \in \{h \pm m, h' \pm m\}$, contributing at most $O(M/L^4)$ exceptional indices. Between any two consecutive exceptional indices, every step shrinks the absolute value by a factor of at most $3/4$; starting from $|a_j| \le M$ while staying at least $T \ge 1$, such a contracting run has length at most $\log_{4/3} M + 1 = O(L)$. Counting all $n$ steps by runs between exceptional indices yields
+\stephead{Step 2b: Line-by-line $3/4$-contraction steps.}
+Put $C_T := \max(6, 9/c)$ and
 \[
-  n \ll \left(1 + T + \frac{M}{L^4}\right) L \ll (K + 1)L^3 + \frac{M}{L^3}.
+  T := \bigl\lceil C_T (K + 1) L^2 \bigr\rceil.
 \]
-By Lemma~\ref{lem:max-radius}, $M/L^3 \ll n\log(2n)/(\log(2n))^3 = o(n)$, so for sufficiently large $n$ the $M/L^3$ term is absorbed into the left-hand side, leaving $n \ll (K + 1)L^3$. Since $[-(k - 1), k - 1] \cap \Z \subseteq S$, we have $2k - 1 \le n + 1$, hence $k \le n/2 + 1$ and $\log(2k + 2) \ll \log(2n)$. Thus $K + 1 \ll (k + 1)\log(2n)$. Multiplying by $L^3 \asymp (\log n)^3$ and rearranging gives~\eqref{eq:kn-bound}. In particular $k_n \to \infty$, proving $\bigcup_{n \ge 0} S_n = \Z$, and choosing $n$ so that $c_1 n/(\log n)^4 > |h|$ places any nonzero $h$ within the first $O\bigl(|h|(\log(|h|+2))^4\bigr)$ terms.
+Because $L > 1$ and $K \ge 1$, we simultaneously have $T \ge 6(K+1) > 6K$, $C_T (K+1) L^2 \ge 6 > 2$, and therefore $2T + 2 \le 2\bigl(C_T(K+1)L^2 + 1\bigr) + 2 \le 4 C_T(K+1)L^2$.
+
+Let $x := a_j$ be any term with $0 \le j < n$ and $|x| \ge T$ (if $T > M$, no such $j$ exists and Step~3 applies trivially with $E_2 = \emptyset$). Pick $b \in \{h, h'\}$ of the same parity as $x$. Since $|b| \le K < 6K \le T \le |x| \le M$, the difference $m := |x - b|$ is a positive even integer satisfying
+\[
+  \frac{T}{2} \le \frac{|x|}{2} < |x| - K \le |x| - |b| \le m \le |x| + |b| \le |x| + K < 2M.
+\]
+Suppose $m \notin E_{\mathrm{even}}$. Using $c C_T \ge 9$, we obtain
+\[
+  r(m) \ge \frac{cm}{L^2} \ge \frac{c(T/2)}{L^2} \ge \frac{1}{2} c C_T (K + 1) \ge \frac{9}{2}(K + 1) > 4K + 2.
+\]
+Let $U_{\mathrm{half}}(m) := \{u \in \PP : u \le m/2,\; m - u \in \PP\}$. Every ordered pair $(u, v) \in \PP^2$ summing to $m$ has either $u \le m/2$ (counted in $U_{\mathrm{half}}(m)$) or $u > m/2$ (in which case $v = m - u < m/2$ injects into $U_{\mathrm{half}}(m)$), so $r(m) \le 2\#U_{\mathrm{half}}(m)$ and hence $\#U_{\mathrm{half}}(m) > 2K + 1$. Set $s := \operatorname{sgn}(x - b) \in \{\pm 1\}$, so $x = b + sm$. For each $u \in U_{\mathrm{half}}(m)$, define $z(u) := b + su$; then $u \mapsto z(u)$ is injective, $|z(u) - b| = u \in \PP$, and $|x - z(u)| = m - u \in \PP$, so $z(u) \in N(b) \cap N(x)$. Because $\#(N(b) \cap S) \le 2|b| + 1 \le 2K + 1 < \#U_{\mathrm{half}}(m)$ by~\eqref{eq:prefix-missed}, at least one $u \in U_{\mathrm{half}}(m)$ satisfies $z := z(u) \notin S = S_n$. Since $j < n$, we have $S_j \subseteq S_n$, so $z \notin S_j$ is eligible at step $j + 1$. Finally, using $u \le m/2$, $m \le |x| + K$, and $6K \le T \le |x|$, the greedy rule yields
+\begin{equation}\label{eq:contraction}
+  |a_{j+1}| \le |z| \le |b| + u \le K + \frac{m}{2} \le K + \frac{|x| + K}{2} = \frac{|x|}{2} + \frac{3K}{2} \le \frac{|x|}{2} + \frac{|x|}{4} = \frac{3}{4}|x|.
+\end{equation}
+
+\stephead{Step 3: Segment counting, absorption of $M/L^3$, and explicit $c_1$.}
+Put $C_R := 1/\log(4/3) + 2$, $R := \lfloor L/\log(4/3) \rfloor + 1$, and $A_{\mathrm{abs}} := 4 C_{\mathrm{exc}} C_R C_M$. Choose
+\[
+  N_1 := \max\Bigl(2M_0,\; \lceil 4C_M \rceil + 4,\; \bigl\lceil \exp\bigl(\sqrt{8 A_{\mathrm{abs}}}\bigr)\bigr\rceil + 16\Bigr)
+\]
+and assume $n \ge N_1$. Then $M \ge n/2 \ge M_0 \ge 16$, so Step~2 applies; also $L = \log(2M) \ge \log n \ge \sqrt{8 A_{\mathrm{abs}}}$ (giving $8 A_{\mathrm{abs}} \le L^2$ and $L > \log 16 > 1$), $R + 1 \le L/\log(4/3) + 2 \le C_R L$, and $(3/4)^R M < 1$ (since $R \log(4/3) > L = \log(2M) > \log M$).
+
+Define the exceptional index sets $E_1 := \{j < n : |a_j| < T\}$, $E_2 := \{j < n : |a_j| \ge T,\; |a_j - b_j| \in E_{\mathrm{even}}\}$ (where $b_j \in \{h, h'\}$ matches the parity of $a_j$), and $E := E_1 \cup E_2$. Distinctness in $[-T, T] \cap \Z$ gives $\#E_1 \le 2T + 1$. Each $m \in E_{\mathrm{even}}$ maps to at most four integers $a_j \in \{h \pm m, h' \pm m\}$, so injectivity of $a_j$ gives $\#E_2 \le 4\#E_{\mathrm{even}}$.
+
+For any $j < n$ with $j \notin E$,~\eqref{eq:contraction} gives $1 \le |a_j|$ and $|a_{j+1}| \le \frac{3}{4}|a_j|$. Consequently, no block $\{b(R+1), \ldots, b(R+1)+R\} \subseteq \{0, \ldots, n-1\}$ of length $R + 1$ can avoid $E$, because otherwise $|a_{b(R+1)+R}| \ge 1$ while $|a_{b(R+1)+R}| \le (3/4)^R |a_{b(R+1)}| \le (3/4)^R M < 1$, a contradiction. Partitioning $\{0, \ldots, n-1\}$ into $q := \lfloor n/(R+1)\rfloor$ disjoint blocks of length $R + 1$ injects those blocks into $E$, so $q \le \#E$ and hence
+\[
+  n < (q + 1)(R + 1) \le (\#E + 1)(R + 1) \le (2T + 2)(R + 1) + 4\#E_{\mathrm{even}}(R + 1).
+\]
+To absorb the second term explicitly: since $2n \le 4M$ and $M \ge 16$, we have $\log(2n) \le \log(4M) = \log 2 + L \le 2L$. Combining~\eqref{eq:Eeven-bound}, Lemma~\ref{lem:max-radius}, $R + 1 \le C_R L$, and $8 A_{\mathrm{abs}} \le L^2$ yields
+\[
+  4\#E_{\mathrm{even}}(R + 1) \le 4\,\frac{C_{\mathrm{exc}} M}{L^4}\cdot C_R L \le 4 C_{\mathrm{exc}} C_R \frac{C_M n \cdot 2L}{L^3} = \frac{2 A_{\mathrm{abs}}}{L^2}\,n \le \frac{n}{4} \le \frac{n}{2}.
+\]
+Subtracting this from $n$ leaves
+\[
+  \frac{n}{2} \le (2T + 2)(R + 1) \le 4 C_T C_R (K + 1) L^3.
+\]
+Finally, since $n \ge \lceil 4C_M \rceil + 4 \ge \max(4C_M, 4)$, Lemma~\ref{lem:max-radius} gives $2M \le 2 C_M n \log(2n) \le 4 C_M n^2 \le n^3$, so $L = \log(2M) \le 3\log n$. Similarly $S \supseteq [-(k-1), k-1] \cap \Z$ gives $2k - 1 \le n + 1$, so $2(k+1) \le n + 4 \le n^2$ (for $n \ge 4$) and $\log(2(k+1)) \le 2\log n$. Substituting into~\eqref{eq:K-bound} gives $K + 1 \le 2K \le 8 C_K k \log n$, whence
+\[
+  \frac{n}{2} \le 4 C_T C_R \cdot (8 C_K k \log n) \cdot \bigl(27 (\log n)^3\bigr) = 864\, C_T C_R C_K \, k (\log n)^4.
+\]
+Dividing by $2 \cdot 864\, C_T C_R C_K (\log n)^4$ proves~\eqref{eq:kn-bound} with the explicit constant
+\[
+  c_1 := \frac{1}{1728\, C_T C_R C_K} > 0
+\]
+(summarized in Table~\ref{tab:constants}). In particular $k_n \to \infty$, proving $\bigcup_{n \ge 0} S_n = \Z$ independently of Theorem~\ref{thm:ergodic}, and taking $n$ large enough that $c_1 n/(\log n)^4 > |h|$ places any nonzero $h$ within the first $O\bigl(|h|(\log(|h|+2))^4\bigr)$ terms.
 \end{proof}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Explicit constants in the proof of Theorem~\ref{thm:prefix} (structure matching \texttt{PrefixCoverage.lean})}
+\label{tab:constants}
+\vspace{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Symbol & Definition / Role & Value or Dependency \\
+\midrule
+$c, X_0, C_4$ & Lemma~\ref{lem:goldbach} ($A=4$) constants & $c = \frac{1}{2}\Pi_2$, $X_0 = 16$, $C_4$ from Lemma~\ref{lem:goldbach} \\
+$C_M, C_K$ & Radius and opposite-parity constants & Explicit ($C_M = C_p = 17$, $C_K = 6C_p + 1/\log 2$) \\
+$C_{\mathrm{exc}}$ & Dyadic exceptional-set constant & $1 + 1024\,C_4$ \\
+$C_T, C_R$ & Threshold and contraction-run constants & $C_T := \max(6, 9/c)$, $C_R := 1/\log(4/3) + 2$ \\
+$A_{\mathrm{abs}}$ & $M/L^3$ absorption parameter & $4\,C_{\mathrm{exc}}\,C_R\,C_M$ \\
+$N_1$ & Large-$n$ validity threshold & $\max\bigl(2M_0,\, \lceil 4C_M \rceil + 4,\, \lceil \exp(\sqrt{8 A_{\mathrm{abs}}})\rceil + 16\bigr)$ \\
+$c_1$ & Prefix coverage constant in~\eqref{eq:kn-bound} & $(1728\,C_T\,C_R\,C_K)^{-1}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Proof of Theorem~\ref{thm:gap}: Long Prime Gaps and Breakdown of Logarithmic Bounds}
 
@@ -328,32 +444,50 @@ By Lemma~\ref{lem:max-radius}, $M/L^3 \ll n\log(2n)/(\log(2n))^3 = o(n)$, so for
 When $n$ lies deep inside a long prime gap $(p, q)$ and the deviation $\de_n$ stays small, the distance required to jump across zero from one half-line to the other is approximately $2(n/2) = n$, which falls inside $(p, q)$ where no primes exist. Trapped on a single sign for many consecutive indices, the sequence packs too many distinct integers into too narrow an interval of absolute values, forcing $\de_n$ to exceed $(q - p)/8$ by the pigeonhole principle.
 \end{ideabox}
 
-\begin{lemma}[Explicit Prime-Gap Lower Bound]\label{lem:prime-gap}
-Let $\{a_n\}_{n \ge 0}$ be any sequence of pairwise distinct integers satisfying $|a_{n+1} - a_n| \in \PP$ for all $n \ge 0$, and put $\de_n := \bigl||a_n| - n/2\bigr|$. For any consecutive primes $p < q$, setting $D := \max_{p \le n \le q}\de_n$, we have
+\begin{lemma}[Asymmetric Excursion and Explicit Prime-Gap Lower Bound]\label{lem:prime-gap}
+Let $\{a_n\}_{n \ge 0}$ be any sequence of pairwise distinct integers satisfying $|a_{n+1} - a_n| \in \PP$ for all $n \ge 0$. Recall the signed deviation $\Delta_n := \lvert a_n\rvert - n/2$ and unsigned deviation $\de_n := \lvert\Delta_n\rvert = \lvert\,\lvert a_n\rvert - n/2\,\rvert \ge 0$. For any consecutive primes $p < q$, define
+\begin{align*}
+  D_+ &:= \max_{p \le n \le q} \max(\Delta_n, 0) \ge 0, \qquad
+  D_- := \max_{p \le n \le q} \max(-\Delta_n, 0) \ge 0, \\
+  D &:= \max_{p \le n \le q} \de_n = \max(D_+, D_-).
+\end{align*}
+Then
+\begin{equation}\label{eq:gap-signed-sum}
+  D_+ + D_- \ge \frac{q - p}{4},
+\end{equation}
+and consequently
 \[
   D \ge \frac{q - p}{8}.
 \]
 \end{lemma}
 
 \begin{proof}
-Since $2\de_n = \bigl|2|a_n| - n\bigr| \in \Z_{\ge 0}$ for every $n$, the quantity $2D$ is a nonnegative integer. Put
+Since $2D_+ = \max_{p \le n \le q}\max(2\lvert a_n\rvert - n, 0) \in \Z_{\ge 0}$ and $2D_- = \max_{p \le n \le q}\max(n - 2\lvert a_n\rvert, 0) \in \Z_{\ge 0}$, both $2D_+$ and $2D_-$ are nonnegative integers. Put
 \[
-  L := p + 2D, \qquad U := q - 2D.
+  L := p + 2D_-, \qquad U := q - 2D_+.
 \]
-If $L \ge U$, then $q - p \le 4D$ and the bound holds. Suppose now that $L < U$. For every integer $i$ with $L \le i < U$, using $\de_i, \de_{i+1} \le D$ together with $L \le i \le U - 1$, we obtain
+If $L \ge U$, then $q - p \le 2(D_+ + D_-)$ and~\eqref{eq:gap-signed-sum} holds a fortiori. Suppose now that $L < U$. For every integer $n \in [p, q]$, the definition of $D_+, D_-$ gives $n/2 - D_- \le \lvert a_n\rvert \le n/2 + D_+$ unconditionally (without requiring $\Delta_n \ge 0$). In particular, for every $i$ with $L \le i < U$,
 \[
-  p < i + \tfrac{1}{2} - 2D = \bigl(\tfrac{i}{2} - D\bigr) + \bigl(\tfrac{i+1}{2} - D\bigr)
-  \le |a_i| + |a_{i+1}|
-  \le \bigl(\tfrac{i}{2} + D\bigr) + \bigl(\tfrac{i+1}{2} + D\bigr) = i + \tfrac{1}{2} + 2D < q,
+  p < i + \tfrac{1}{2} - 2D_- = \bigl(\tfrac{i}{2} - D_-\bigr) + \bigl(\tfrac{i+1}{2} - D_-\bigr)
+  \le \lvert a_i\rvert + \lvert a_{i+1}\rvert
+  \le \bigl(\tfrac{i}{2} + D_+\bigr) + \bigl(\tfrac{i+1}{2} + D_+\bigr) = i + \tfrac{1}{2} + 2D_+ < q,
 \]
-since the left endpoint is at least $p + \frac{1}{2} > p$ and the right endpoint is at most $q - \frac{1}{2} < q$. If $a_k = 0$ for some $L \le k \le U$, or if $a_i$ and $a_{i+1}$ have opposite signs for some $L \le i < U$, then the corresponding prime step equals $|a_i| + |a_{i+1}|$ (pairing $a_k = 0$ with an adjacent term inside $[L, U]$) and thus lies strictly between consecutive primes $p$ and $q$, a contradiction. (For \textup{A377090} itself, $a_0 = 0$, distinctness, and $L \ge p \ge 2$ also rule out $a_k = 0$ directly.)
+since the left endpoint is at least $L + \frac{1}{2} - 2D_- = p + \frac{1}{2} > p$ and the right endpoint is at most $(U - 1) + \frac{1}{2} + 2D_+ = q - \frac{1}{2} < q$. If $a_k = 0$ for some $L \le k \le U$, or if $a_i$ and $a_{i+1}$ have opposite signs for some $L \le i < U$, then the corresponding prime step equals $\lvert a_i\rvert + \lvert a_{i+1}\rvert$ (pairing $a_k = 0$ with an adjacent term inside $[L, U]$) and thus lies strictly between consecutive primes $p$ and $q$, a contradiction. (For \textup{A377090} itself, $a_0 = 0$, distinctness, and $L \ge p \ge 2$ also rule out $a_k = 0$ directly.)
 
-Hence $a_L, a_{L+1}, \ldots, a_U$ are all nonzero and share the same sign. Their absolute values $|a_L|, \ldots, |a_U|$ therefore form $U - L + 1$ pairwise distinct integers contained in the real interval $[L/2 - D,\, U/2 + D]$. Comparing the span of $U - L + 1$ distinct integers against the length of this interval yields
+Hence $a_L, a_{L+1}, \ldots, a_U$ are all nonzero and share the same sign. Their absolute values $\lvert a_L\rvert, \ldots, \lvert a_U\rvert$ therefore form $U - L + 1$ pairwise distinct integers contained in the real interval $[L/2 - D_-,\, U/2 + D_+]$. Comparing the span of $U - L + 1$ distinct integers against the length of this interval yields
 \[
-  U - L \le \left(\frac{U}{2} + D\right) - \left(\frac{L}{2} - D\right) = \frac{U - L}{2} + 2D,
+  U - L \le \left(\frac{U}{2} + D_+\right) - \left(\frac{L}{2} - D_-\right) = \frac{U - L}{2} + (D_+ + D_-),
 \]
-so $U - L \le 4D$. Substituting $U - L = q - p - 4D$ gives $q - p \le 8D$, establishing~\eqref{eq:gap-lower}.
+so $U - L \le 2(D_+ + D_-)$. Substituting $U - L = q - p - 2(D_+ + D_-)$ gives $q - p \le 4(D_+ + D_-)$, proving~\eqref{eq:gap-signed-sum}. Since $D_+ + D_- \le 2\max(D_+, D_-) = 2D$, dividing by $8$ yields $D \ge (q - p)/8$, establishing~\eqref{eq:gap-lower}.
 \end{proof}
+
+\begin{remark}[Positive vs.\ negative vs.\ absolute deviation]
+Separating $D_+$ and $D_-$ is necessary for the hypotheses of Lemma~\ref{lem:prime-gap}: for a general injective prime-step sequence satisfying only the hypotheses of Lemma~\ref{lem:prime-gap}, one cannot lower-bound $D_+$ alone. Indeed, over any gap $[p, q]$ with $q - p < p/4$, the finite prime-step trajectory $b_{p+k} := \lfloor p/2\rfloor - 2k$ ($0 \le k \le q - p$) stays strictly positive with pairwise distinct values and step size $2 \in \PP$, yet satisfies $\Delta_{p+k} = \lfloor p/2\rfloor - 2k - (p + k)/2 \le 0$ throughout $[p, q]$, giving $D_+ = 0$ while $D_- \ge (q - p)/4$. Notice also that $\de_n = \max(\Delta_n, -\Delta_n)$ immediately turns Corollary~\ref{cor:limsup-inf} into the one-sided dichotomy
+\[
+  \max\!\left(\limsup_{n\to\infty}\frac{\Delta_n}{\log(n+2)},\; \limsup_{n\to\infty}\frac{-\Delta_n}{\log(n+2)}\right) = \infty,
+\]
+so at least one of the two one-sided ratios is unbounded above; although Section~\ref{sec:comp} exhibits both positive violations ($\Delta_{370313} = +26.5$, $\Delta_{370314} = +28.0$) and negative violations ($\Delta_{370320} = -28.0$) of $2\log(n+2)$, proving that \emph{both} one-sided limits superior equal $\infty$ separately remains open.
+\end{remark}
 
 \begin{corollary}[Unbounded Logarithmic Ratio]\label{cor:limsup-inf}
 For \textup{A377090}, we have $\limsup_{n\to\infty}\de_n/\log(n+2) = \infty$.
@@ -367,56 +501,144 @@ By Westzynthius's large prime-gap theorem~\cite{westzynthius1931} (see also Ford
 This completes the asymptotic part of Theorem~\ref{thm:gap}.
 \end{proof}
 
-\section{Computational Certification of the Earliest Counterexample}
+\section{Computational Certification of the Earliest Counterexample}\label{sec:comp}
 
 To identify the earliest index violating Hasler's inequality $\de_n < 2\log(n+2)$, we generated \textup{A377090} from $a_0 = 0$ using two independent programs: one based on the sieve of Eratosthenes and the accompanying script \texttt{verify\_a377090.py} using cached exact trial division. Both implementations match term-for-term over $0 \le n \le 370340$ ($370\,341$ terms) and agree identically with the OEIS b-file \texttt{b377090.txt}~\cite{oeis_a377090} over $0 \le n \le 10000$ ($10\,001$ terms). The earliest violation occurs at
 \[
   n = 370313,\quad a_n = -185183,\quad \de_n = 185183 - 185156.5 = 26.5 > 2\log(370315) \approx 25.64421855.
 \]
 
-\stephead{Floating-point-free certification of minimality.}
-In \texttt{verify\_a377090.py}, unvisited integers are scanned in the canonical order $0, +1, -1, +2, -2, \ldots$ Put $d_n := |2|a_n| - n| = 2\de_n \in \Z_{\ge 0}$, so $\de_n < 2\log(n+2)$ is equivalent to $e^{d_n} < (n+2)^4$. Because $(n+2)^4$ is strictly increasing in $n$, if a nonnegative integer value $d$ satisfies $e^d < (n+2)^4$ at its \textbf{earliest} index of occurrence, then every subsequent occurrence of $d$ automatically satisfies the inequality. Thus it suffices to test only the first index $n$ at which each distinct $d$ appears. Using exact rational Taylor bounds for $e$,
+\stephead{Floating-point-free certification and boundary handling.}
+In \texttt{verify\_a377090.py}, unvisited integers are scanned in the canonical order $0, +1, -1, +2, -2, \ldots$ Put $d_n := |2|a_n| - n| = 2\de_n \in \Z_{\ge 0}$, so $\de_n = d_n / 2$. Since $n + 2 > 0$ and $\exp$ is strictly increasing on $\mathbb{R}$, we have the exact logical equivalence
 \[
-  \mathrm{lo} := \sum_{k=0}^{10}\frac{1}{k!} < e < \mathrm{lo} + \frac{1}{10\cdot 10!} =: \mathrm{hi},
+  \de_n < 2\log(n+2) \iff \frac{d_n}{2} < 2\log(n+2) \iff d_n < 4\log(n+2) = \log\bigl((n+2)^4\bigr) \iff e^{d_n} < (n+2)^4,
 \]
-the script checks $\mathrm{hi}^d < (n+2)^4$ or $\mathrm{lo}^d \ge (n+2)^4$ in exact fraction arithmetic (which for $d \ge 1$ certifies strict inequality $e^d > (n+2)^4$), eliminating floating-point rounding from the determination of the earliest counterexample.
+and likewise $\de_n > 2\log(n+2) \iff e^{d_n} > (n+2)^4$. Because $(n+2)^4$ is strictly increasing in $n$, if a nonnegative integer value $d$ satisfies $e^d < (n+2)^4$ at its \textbf{earliest} index of occurrence, then every subsequent occurrence of $d$ automatically satisfies the strict inequality (formally proved as \texttt{earliest\_index\_monotonicity}). Thus it suffices to test only the first index $n$ at which each distinct $d$ appears.
+
+To handle strict inequalities without floating-point rounding or boundary ambiguity, our script encloses $e = \sum_{j=0}^{\infty} 1/j!$ in exact rational Taylor brackets. For any truncation order $k \ge 1$, the remainder from $j = k + 1$ is strictly bounded above by a geometric series of ratio $1/(k+1)$, giving
+\[
+  \mathrm{lo}_k := \sum_{j=0}^{k}\frac{1}{j!} < e < \mathrm{lo}_k + \frac{1}{k \cdot k!} =: \mathrm{hi}_k.
+\]
+In exact rational arithmetic:
+\begin{itemize}[leftmargin=1.8em, itemsep=2pt, topsep=2pt]
+  \item If $d = 0$, then $e^0 = 1 < 16 \le (n+2)^4$ for all $n \ge 0$, so $\de_n = 0 < 2\log(n+2)$ holds immediately.
+  \item For $d \ge 1$, if $\mathrm{hi}_k^d < (n+2)^4$ then $e^d < \mathrm{hi}_k^d < (n+2)^4$, certifying $\de_n < 2\log(n+2)$; if $\mathrm{lo}_k^d \ge (n+2)^4$, strict monotonicity $0 < \mathrm{lo}_k < e$ gives $e^d > \mathrm{lo}_k^d \ge (n+2)^4$, certifying the \textbf{strict} violation $\de_n > 2\log(n+2)$ even at equality $(n+2)^4 = \mathrm{lo}_k^d$.
+  \item For a fixed truncation order such as $k = 10$, an inconclusive bracket $\mathrm{lo}_{10}^d < (n+2)^4 \le \mathrm{hi}_{10}^d$ can still occur for large $d$ (for example, at $d = 100$ and $n = 72004899335$, which resolves once $k = 20$). Accordingly, \texttt{verify\_a377090.py} starts at $k = 10$---which already decides every candidate across $0 \le n \le 370340$---and adaptively doubles $k$ until one branch holds. Since $e$ is transcendental, $e^d \ne (n+2)^4$ for all integers $d \ge 1, n \ge 0$, so adaptive doubling provably terminates with an exact decision.
+\end{itemize}
+At the earliest failure $n = 370313$ ($d_{370313} = 53 \ge 1$), $\mathrm{lo}_{10}^{53} > (27/10)^{53} \ge 370315^4$, rigorously proving $2\log(370315) < 26.5$.
 
 \stephead{Prime-gap mechanism in action.}
-In agreement with Lemma~\ref{lem:prime-gap}, the earliest counterexample $n = 370313$ sits near the center of the large prime gap $[p, q] = [370261, 370373]$ of width $q - p = 112$. Across the entire interval $[370261, 370373]$, the sequence changes sign only once, at $n = 370317 \to 370318$: all $57$ terms for $370261 \le n \le 370317$ remain negative until the walk jumps across zero by the exact prime step $q = 370373$, after which all $56$ terms for $370318 \le n \le 370373$ remain positive. The peak deviation on this gap is $D = 28.0 = (q - p)/4$ (attained at $n = 370314, 370318, 370320, 370322$), twice the general lower bound $(q - p)/8 = 14$ of Lemma~\ref{lem:prime-gap}. Key trajectory milestones around $n = 370313$ are listed in Table~\ref{tab:counterexample}.
+In agreement with Lemma~\ref{lem:prime-gap}, the earliest counterexample $n = 370313$ sits near the center of the large prime gap $[p, q] = [370261, 370373]$ of width $q - p = 112$. Across the entire interval $[370261, 370373]$, the sequence changes sign only once, at $n = 370317 \to 370318$: all $57$ terms for $370261 \le n \le 370317$ remain negative until the walk jumps across zero by the exact prime step $q = 370373$, after which all $56$ terms for $370318 \le n \le 370373$ remain positive. The signed excursion achieves both $D_+ = 28.0$ (attained at $n = 370314, 370318$) and $D_- = 28.0$ (attained at $n = 370320, 370322$, where $n = 370320$ is also the earliest negative violation of $2\log(n+2)$), giving $D_+ + D_- = 56.0 = (q - p)/2$ and peak absolute deviation $D = 28.0 = (q - p)/4$, twice the general lower bounds of Lemma~\ref{lem:prime-gap}. Key trajectory milestones around $n = 370313$ are listed in Table~\ref{tab:counterexample}.
 
 \begin{table}[htbp]
 \centering
 \small
-\setlength{\tabcolsep}{5pt}
+\setlength{\tabcolsep}{4pt}
 \caption{Key terms around the earliest counterexample inside the prime gap $[370261, 370373]$}
 \label{tab:counterexample}
 \vspace{4pt}
-\begin{tabular}{@{}rrrrrl@{}}
+\begin{tabular}{@{}rrrrrrl@{}}
 \toprule
-Index $n$ & Term $a_n$ & Step $|a_n - a_{n-1}|$ & Deviation $\de_n$ & Bound $2\log(n+2)$ & Feature \\
+Index $n$ & Term $a_n$ & Step & Signed $\Delta_n$ & $|\Delta_n|$ & Bound $2\log(n+2)$ & Feature \\
 \midrule
-$370309$ & $-185180$ & $2$      & $25.5$ & $25.64419694$ & Closest prior near-miss \\
-$370312$ & $-185181$ & $2$      & $25.0$ & $25.64421315$ & Preceding term \\
-$370313$ & $-185183$ & $2$      & $26.5$ & $25.64421855$ & \textbf{First violation} \\
-$370314$ & $-185185$ & $2$      & $28.0$ & $25.64422395$ & Gap peak attained \\
-$370317$ & $-185186$ & $2$      & $27.5$ & $25.64424015$ & Last negative term in gap \\
-$370318$ & $+185187$ & $370373$ & $28.0$ & $25.64424555$ & Sign flip (step $= q$) \\
+$370309$ & $-185180$ & $2$      & $+25.5$ & $25.5$ & $25.64419694$ & Closest prior near-miss \\
+$370312$ & $-185181$ & $2$      & $+25.0$ & $25.0$ & $25.64421315$ & Preceding term \\
+$370313$ & $-185183$ & $2$      & $+26.5$ & $26.5$ & $25.64421855$ & \textbf{First violation} \\
+$370314$ & $-185185$ & $2$      & $+28.0$ & $28.0$ & $25.64422395$ & Positive gap peak ($D_+$) \\
+$370317$ & $-185186$ & $2$      & $+27.5$ & $27.5$ & $25.64424015$ & Last negative term in gap \\
+$370318$ & $+185187$ & $370373$ & $+28.0$ & $28.0$ & $25.64424555$ & Sign flip (step $= q$) \\
+$370320$ & $+185132$ & $2$      & $-28.0$ & $28.0$ & $25.64425635$ & \textbf{First negative violation ($D_-$)} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+\section{Lean 4 Formalization and Verification Mapping}\label{sec:lean}
+
+To clarify the exact scope of machine verification, the entire analytic proof architecture, exact rational certification framework, and executable trace generator have been formalized in Lean~4 (\texttt{v4.36.0}) and Mathlib4 (\texttt{v4.36.0}) in \texttt{formalization/} ($8$ files, $3\,713$ lines; \url{https://github.com/huqingzhen8-lgtm/oeis-a377090}). The project builds cleanly under \texttt{lake build} with zero occurrences of \texttt{sorry}, \texttt{admit}, \texttt{native\_decide}, or custom global \texttt{axiom} declarations, and \texttt{\#print axioms} confirms that every exported theorem depends strictly on Lean's standard core axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+Concretely, the formalization separates cleanly into three verification tiers: (i)~the greedy-barrier lemma, the prime-gap excursion bound, Chebyshev/Bertrand bounds, the rational Taylor soundness lemma, all $51$ pre-violation deviation bounds, and the generator trace for $0 \le n \le 40$ are verified unconditionally inside Lean's kernel; (ii)~Theorems~\ref{thm:ergodic}, \ref{thm:prefix}, and Corollary~\ref{cor:limsup-inf} are proved modulo the explicit typed interfaces \texttt{GoldbachMeanSquareInput} and \texttt{WestzynthiusInput} below; and (iii)~the full search over $0 \le n \le 370340$ ($370\,341$ terms) is certified by executing the compiled binary \texttt{lake exe a377090\_cert} (whose step function is proved equivalent to \texttt{a377090}) together with independent exact-rational Python scripts, rather than evaluating $370\,341$ steps inside Lean's kernel via \texttt{decide}.
+
+Chebyshev's prime-counting lower bound ($\pi(n) \ge \frac{n}{4\log n}$ for $n \ge 16$), Chebyshev's $n$-th prime upper bound, and Bertrand's postulate ($q < 2p$ for consecutive primes) are proved internally from Mathlib inside \texttt{AnalyticInputs.lean}. Only the two external theorems from analytic number theory are represented explicitly as typed Lean \texttt{structure} hypotheses:
+\begin{enumerate}[leftmargin=1.8em, itemsep=2pt, topsep=2pt]
+  \item \texttt{GoldbachMeanSquareInput}: the Chudakov--van~der Corput--Estermann log-weighted binary Goldbach mean-square estimate~\cite{chudakov1938, vandercorput1937, estermann1938, vaughan1972, vaughan1997} (yielding $R(m) \le (\log X)^2 r(m)$, Lemma~\ref{lem:goldbach}, Theorem~\ref{thm:ergodic}, and Theorem~\ref{thm:prefix} inside Lean);
+  \item \texttt{WestzynthiusInput}: arbitrarily large prime gaps $(q-p)/\log p \to \infty$~\cite{westzynthius1931} (used only in Corollary~\ref{cor:limsup-inf}; Lemma~\ref{lem:prime-gap} is proved with zero external hypotheses).
+\end{enumerate}
+Inside \texttt{Certification.lean} and \texttt{TraceVerifier.lean}, we prove unconditionally in Lean's kernel that:
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt, topsep=2pt]
+  \item all $51$ earliest non-violating values $d \in \{0,\ldots,48,50,51\}$ satisfy $\de_n < 2\log(n+2)$ strictly (\texttt{earliest\_51\_bounds\_certified}, via kernel \texttt{decide} on $68^d < 25^d(n+2)^4$ and $\mathrm{taylorHi} \le 68/25$);
+  \item the computable gap-list generator \texttt{genTerm} equals the specification \texttt{a377090} for all $n \ge 0$ (\texttt{genTerm\_eq\_a377090}), and the initial prefix $0 \le n \le 40$ (including $\Delta_3 = -1/2 < 0$) is verified in Lean's kernel (\texttt{prefix\_0\_40\_kernel\_verified}, \texttt{signed\_deviation\_at\_3});
+  \item executing the verified generator binary \texttt{lake exe a377090\_cert} scans $0 \le n \le 370340$ directly, confirms every non-violating earliest occurrence before $370313$ matches the $51$-entry table, and certifies $(370313, -185183, d = 53)$ as the earliest failure and $(370320, 185132, \Delta = -28.0)$ as the earliest negative violation.
+\end{enumerate}
+Independently, both \texttt{verify\_a377090.py} and the sieve script \texttt{cross\_verify\_a377090.py} match the generator term-for-term over $0 \le n \le 370340$ (dump SHA-256 prefix \texttt{1a76112e02ee}). Table~\ref{tab:lean} maps each manuscript result to its Lean module and theorem name.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{2.5pt}
+\caption{Correspondence between manuscript results and Lean~4 theorems (\texttt{formalization/})}
+\label{tab:lean}
+\vspace{4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Result & Module & Formal Lean Target & Typed Input \\
+\midrule
+Lemma~\ref{lem:missed} & \texttt{Basic} & \texttt{omitted\_neighbors\_card\_le} & None \\
+Lemma~\ref{lem:goldbach} & \texttt{AnalyticInputs} & \texttt{goldbach\_uniform\_lower\_bound} & \texttt{GoldbachMeanSquareInput} \\
+Theorem~\ref{thm:ergodic} & \texttt{Surjectivity} & \texttt{a377090\_surjective} & \texttt{GoldbachMeanSquareInput} \\
+Lemma~\ref{lem:max-radius} & \texttt{PrefixCoverage} & \texttt{maxPrefixRadius\_bounds} & None (Mathlib) \\
+Theorem~\ref{thm:prefix} & \texttt{PrefixCoverage} & \texttt{prefix\_coverage\_lower\_bound} & \texttt{GoldbachMeanSquareInput} \\
+Thm.~\ref{thm:prefix} Cor. & \texttt{PrefixCoverage} & \texttt{a377090\_surjective\_of\_...} & \texttt{GoldbachMeanSquareInput} \\
+Lemma~\ref{lem:prime-gap} & \texttt{PrimeGaps} & \texttt{prime\_gap\_signed\_sum\_lower\_bound} & None \\
+Cor.~\ref{cor:limsup-inf} & \texttt{PrimeGaps} & \texttt{deviation\_div\_log\_unbounded} & \texttt{WestzynthiusInput} \\
+Sec.~\ref{sec:comp} ub/lb & \texttt{Certification} & \texttt{coarse68\_25\_certifies\_bound} & None \\
+$51$ earliest $d$ & \texttt{Certification} & \texttt{earliest\_51\_bounds\_certified} & None (\texttt{decide}) \\
+$n = 370313$ & \texttt{Certification} & \texttt{counterexample\_inequality\_370313} & None \\
+$[370261, 370373]$ & \texttt{Certification} & \texttt{prime\_gap\_370261\_370373} & None \\
+Generator equiv. & \texttt{TraceVerifier} & \texttt{genTerm\_eq\_a377090} & None \\
+$0 \le n \le 40$ & \texttt{TraceVerifier} & \texttt{prefix\_0\_40\_kernel\_verified} & None (\texttt{decide}) \\
+$\Delta_3 = -1/2$ & \texttt{TraceVerifier} & \texttt{signed\_deviation\_at\_3} & None (\texttt{decide}) \\
+$0 \le n \le 370340$ & Lean exe / Py & \texttt{lake exe a377090\_cert} & Exact trace run \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\stephead{Reproducibility and code availability.}
+All source code, exact-rational verification scripts, and Lean~4 formalization files are archived at \url{https://github.com/huqingzhen8-lgtm/oeis-a377090}. To reproduce the numerical counterexample scan in pure Python~3 (standard library only, no third-party dependencies):
+\begin{quote}
+\small\texttt{python3 verify\_a377090.py \&\& python3 cross\_verify\_a377090.py}
+\end{quote}
+which outputs \texttt{(370313, -185183, 53)} (\texttt{deviation 26.5; bound 25.644218547556}) and confirms term-for-term agreement across $0 \le n \le 370340$ (SHA-256 \texttt{1a76112e...061b69fe}). Running \texttt{python3 verify\_a377090.py 370340 dump} prints all terms $0 \le n \le 370340$ (matching the OEIS b-file \texttt{b377090.txt} identically through $n = 10000$). To compile, execute the verified trace binary, and audit the Lean~4 library from a fresh clone:
+\begin{quote}
+\small\texttt{cd formalization \&\& lake exe cache get \&\& lake build \&\& lake exe a377090\_cert}
+\end{quote}
+
 \section*{Acknowledgments and AI Disclosure}
 
-This work was initiated, curated, and released by Qingzhen Hu. In the spirit of full transparency, the proof constructions, English exposition, \LaTeX{} typesetting, Lean~4 formalization, and computational verification scripts were generated with AI assistance throughout. All arguments in the manuscript are written out in full and can be verified line by line (relying only on standard cited theorems from analytic number theory), and the earliest numerical counterexample is independently certified in exact rational arithmetic by the accompanying script \texttt{verify\_a377090.py}. In addition, a complete Lean~4 + Mathlib4 (\texttt{v4.36.0}) formalization under \texttt{formalization/} verifies the proofs with zero \texttt{sorry}s and zero custom axioms, proving Chebyshev's bounds and Bertrand's postulate internally while isolating only the Chudakov--van der Corput--Estermann Goldbach mean-square estimate and Westzynthius's prime-gap theorem as explicit typed inputs.
+This work was initiated, curated, and released by Qingzhen Hu. In the spirit of full transparency, the proof constructions, English exposition, \LaTeX{} typesetting, Lean~4 formalization, and computational verification scripts were developed with AI assistance throughout. All arguments in the manuscript are written out in full and can be verified line by line (relying only on the cited theorems of analytic number theory isolated explicitly in Section~\ref{sec:lean}), and the earliest numerical counterexample over $0 \le n \le 370340$ is independently certified both by the Lean-verified executable \texttt{a377090\_cert} (complemented by kernel \texttt{decide} on $0 \le n \le 40$ and all $51$ pre-violation $d$ bounds) and in exact rational arithmetic by \texttt{verify\_a377090.py} and \texttt{cross\_verify\_a377090.py}. The complete verification mapping in Table~\ref{tab:lean} details which results are proved unconditionally in Lean~4, which depend explicitly on \texttt{GoldbachMeanSquareInput} or \texttt{WestzynthiusInput}, and what executable scan runs over $0 \le n \le 370340$.
 
 \begin{thebibliography}{9}
 \small\raggedright
 \setlength{\itemsep}{3pt}
 \bibitem{oeis_a377090}
-OEIS Foundation Inc., \textit{Entry A377090 in The On-Line Encyclopedia of Integer Sequences} (created by R.~Sigrist, with comments by N.~J.~A.~Sloane and M.~F.~Hasler, and b-file \href{https://oeis.org/A377090/b377090.txt}{b377090.txt} by P.~Xausa), \url{https://oeis.org/A377090}.
+OEIS Foundation Inc., \textit{Entry A377090 in The On-Line Encyclopedia of Integer Sequences} (created by R.~Sigrist, October~2024; comments by M.~F.~Hasler, February~2025, and N.~J.~A.~Sloane, April~2025; b-file \href{https://oeis.org/A377090/b377090.txt}{b377090.txt} by P.~Xausa), \url{https://oeis.org/A377090}.
+
+\bibitem{chudakov1938}
+N.~G.~Chudakov, \textit{On the density of the set of even numbers which are not representable as a sum of two odd primes} (Russian), Izv. Akad. Nauk SSSR Ser. Mat.~\textbf{2} (1938), no.~1, 25--40.
+
+\bibitem{vandercorput1937}
+J.~G.~van~der~Corput, \textit{Sur l'hypoth\`ese de Goldbach pour presque tous les nombres pairs}, Acta Arith.~\textbf{2} (1937), 266--290.
+
+\bibitem{estermann1938}
+T.~Estermann, \textit{On Goldbach's problem: proof that almost all even positive integers are sums of two primes}, Proc. London Math. Soc.~(2)~\textbf{44} (1938), 307--314.
 
 \bibitem{vaughan1972}
 R.~C.~Vaughan, \textit{On Goldbach's problem}, Acta Arith.~\textbf{22} (1972), 21--48 (p.~22), \url{https://matwbn.icm.edu.pl/ksiazki/aa/aa22/aa2213.pdf}.
+
+\bibitem{vaughan1997}
+R.~C.~Vaughan, \textit{The Hardy--Littlewood Method}, 2nd~ed., Cambridge Tracts in Mathematics~\textbf{125}, Cambridge University Press, 1997 (Section~3.2).
+
+\bibitem{montgomery_vaughan1975}
+H.~L.~Montgomery and R.~C.~Vaughan, \textit{The exceptional set in Goldbach's problem}, Acta Arith.~\textbf{27} (1975), 353--370.
 
 \bibitem{westzynthius1931}
 E.~Westzynthius, \textit{\"Uber die Verteilung der Zahlen, die zu den $n$ ersten Primzahlen teilerfremd sind}, Comment. Phys.-Math. Soc. Sci. Fenn.~\textbf{5} (1931), 1--37.

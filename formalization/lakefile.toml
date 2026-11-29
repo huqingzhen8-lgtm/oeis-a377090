@@ -9,3 +9,7 @@ rev = "v4.36.0"
 
 [[lean_lib]]
 name = "A377090"
+
+[[lean_exe]]
+name = "a377090_cert"
+root = "A377090.TraceVerifier"

@@ -11,11 +11,12 @@ This file collects:
    `chebyshev_le_mul_log_of_primeCounting_le`, `chebyshev_nth_prime_le`): proved directly from
    Mathlib's `Chebyshev.pi_ge`, with **zero external hypotheses**.
 3. **Explicit External Inputs** (typed `structure` records, no custom `axiom`s):
-   * `GoldbachMeanSquareInput`: the Chudakov–van der Corput–Estermann mean-square estimate
-     for binary Goldbach representations (Vaughan 1972, p. 22);
+   * `GoldbachMeanSquareInput`: the Chudakov–van der Corput–Estermann log-weighted mean-square
+     estimate for binary Goldbach representations (`R(m) = ∑_{p+q=m} (log p)(log q)` against
+     `m * 𝔖(m)`), following Vaughan (1972, p. 22; 1997, Section 3.2);
    * `WestzynthiusInput`: arbitrarily large prime gaps `(q - p) / log p → ∞`.
 4. **Lemma 1.2** (`goldbach_uniform_lower_bound`): derived inside Lean from
-   `GoldbachMeanSquareInput` by Chebyshev/Markov counting.
+   `GoldbachMeanSquareInput` via `R(m) ≤ r(m) * (log X)^2` and Chebyshev/Markov counting.
 -/
 
 namespace A377090
@@ -190,12 +191,50 @@ end Chebyshev
 
 section GoldbachAndPrimeGaps
 
-/-- Ordered binary Goldbach representation count `r(m) = #{(u, v) ∈ ℙ² : u + v = m}`. -/
+/-- Ordered unweighted binary Goldbach representation count `r(m) = #{(u, v) ∈ ℙ² : u + v = m}`. -/
 def goldbachCount (m : ℕ) : ℕ :=
   ((Finset.range (m + 1)).filter (fun u => Nat.Prime u ∧ Nat.Prime (m - u))).card
 
-/-- Chudakov–van der Corput–Estermann mean-square estimate for binary Goldbach representations
-(Vaughan 1972, *On Goldbach's problem*, Acta Arith. 22, p. 22). -/
+/-- Log-weighted binary Goldbach representation count
+`R(m) = ∑_{p + q = m, p, q ∈ ℙ} (log p)(log q)`. -/
+noncomputable def weightedGoldbachCount (m : ℕ) : ℝ :=
+  ∑ u ∈ (Finset.range (m + 1)).filter (fun u => Nat.Prime u ∧ Nat.Prime (m - u)),
+    Real.log (u : ℝ) * Real.log ((m - u : ℕ) : ℝ)
+
+/-- Comparison `R(m) ≤ r(m) (log X)^2` for all `m ≤ X` with `1 ≤ X`. -/
+lemma weightedGoldbachCount_le_goldbachCount_mul_log_sq {m : ℕ} {X : ℝ}
+    (hm : (m : ℝ) ≤ X) (hX : 1 ≤ X) :
+    weightedGoldbachCount m ≤ (goldbachCount m : ℝ) * (Real.log X) ^ 2 := by
+  unfold weightedGoldbachCount goldbachCount
+  calc
+    ∑ u ∈ (Finset.range (m + 1)).filter (fun u => Nat.Prime u ∧ Nat.Prime (m - u)),
+        Real.log (u : ℝ) * Real.log ((m - u : ℕ) : ℝ)
+        ≤ ∑ _u ∈ (Finset.range (m + 1)).filter (fun u => Nat.Prime u ∧ Nat.Prime (m - u)),
+            (Real.log X) ^ 2 := by
+          refine Finset.sum_le_sum fun u hu => ?_
+          rcases Finset.mem_filter.mp hu with ⟨hu_rng, hu_p, hmu_p⟩
+          have hu_pos : (1 : ℝ) ≤ (u : ℝ) := by exact_mod_cast hu_p.one_lt.le
+          have hmu_pos : (1 : ℝ) ≤ ((m - u : ℕ) : ℝ) := by exact_mod_cast hmu_p.one_lt.le
+          have hu_le_X : (u : ℝ) ≤ X := by
+            have hu_le_m : (u : ℝ) ≤ (m : ℝ) := by
+              exact_mod_cast Nat.lt_succ_iff.mp (Finset.mem_range.mp hu_rng)
+            exact hu_le_m.trans hm
+          have hmu_le_X : ((m - u : ℕ) : ℝ) ≤ X := by
+            have hmu_le_m : ((m - u : ℕ) : ℝ) ≤ (m : ℝ) := by exact_mod_cast Nat.sub_le m u
+            exact hmu_le_m.trans hm
+          have hlog_u : Real.log (u : ℝ) ≤ Real.log X := Real.log_le_log (by linarith) hu_le_X
+          have hlog_mu : Real.log ((m - u : ℕ) : ℝ) ≤ Real.log X :=
+            Real.log_le_log (by linarith) hmu_le_X
+          have hprod := mul_le_mul hlog_u hlog_mu (Real.log_nonneg hmu_pos) (Real.log_nonneg hX)
+          simpa [pow_two] using hprod
+    _ = (((Finset.range (m + 1)).filter (fun u => Nat.Prime u ∧ Nat.Prime (m - u))).card : ℝ) *
+          (Real.log X) ^ 2 := by
+          simp [Finset.sum_const, nsmul_eq_mul]
+
+/-- Log-weighted Chudakov–van der Corput–Estermann mean-square estimate for binary Goldbach
+representations `R(m)` against `m * 𝔖(m)` (obtained directly from the standard von Mangoldt
+weighted circle-method estimate, Vaughan 1972 p. 22 / Vaughan 1997 Section 3.2, after dropping the
+proper prime-power contribution). On `[X/2, X] ∩ 2ℤ`, `m * 𝔖(m) ≥ Π₂ X = 2 c₀ X` (`c₀ = Π₂/2`). -/
 structure GoldbachMeanSquareInput where
   main : ℕ → ℝ
   c₀ : ℝ
@@ -204,14 +243,14 @@ structure GoldbachMeanSquareInput where
   hX₀ : 4 ≤ X₀
   main_lower : ∀ X : ℝ, X₀ ≤ X → ∀ m : ℕ, Even m →
     X / 2 ≤ (m : ℝ) → (m : ℝ) ≤ X →
-    2 * c₀ * X / (Real.log X) ^ 2 ≤ main m
-  mean_square : ∀ B : ℝ, 0 < B → ∃ C : ℝ, 0 < C ∧ ∀ X : ℝ, X₀ ≤ X →
+    2 * c₀ * X ≤ main m
+  mean_square : ∀ A : ℝ, 0 < A → ∃ C : ℝ, 0 < C ∧ ∀ X : ℝ, X₀ ≤ X →
     ∑ m ∈ (Finset.range (Nat.floor X + 1)).filter Even,
-      ((goldbachCount m : ℝ) - main m) ^ 2 ≤ C * X ^ 3 / (Real.log X) ^ B
+      (weightedGoldbachCount m - main m) ^ 2 ≤ C * X ^ 3 / (Real.log X) ^ A
 
 /-- **Lemma 1.2 (Uniform Binary Goldbach Lower Bound)**:
-Derived from `GoldbachMeanSquareInput` via Markov/Chebyshev counting with `B = A + 4`.
-Crucially, `c > 0` does not depend on `A`. -/
+Derived inside Lean from `GoldbachMeanSquareInput` via `R(m) ≤ r(m) (log X)^2` and
+Markov/Chebyshev counting. Crucially, `c > 0` does not depend on `A`. -/
 theorem goldbach_uniform_lower_bound (hG : GoldbachMeanSquareInput) :
     ∃ c : ℝ, 0 < c ∧ ∀ A : ℝ, 0 < A → ∃ C : ℝ, 0 < C ∧ ∀ X : ℝ, hG.X₀ ≤ X →
       (((Finset.range (Nat.floor X + 1)).filter
@@ -219,9 +258,10 @@ theorem goldbach_uniform_lower_bound (hG : GoldbachMeanSquareInput) :
           (goldbachCount m : ℝ) < c * X / (Real.log X) ^ 2)).card : ℝ) ≤
         C * X / (Real.log X) ^ A := by
   refine ⟨hG.c₀, hG.hc₀, fun A hA => ?_⟩
-  obtain ⟨CB, hCB, hms⟩ := hG.mean_square (A + 4) (by linarith)
-  refine ⟨CB / hG.c₀ ^ 2, div_pos hCB (sq_pos_of_pos hG.hc₀), fun X hX => ?_⟩
+  obtain ⟨CA, hCA, hms⟩ := hG.mean_square A hA
+  refine ⟨CA / hG.c₀ ^ 2, div_pos hCA (sq_pos_of_pos hG.hc₀), fun X hX => ?_⟩
   have hX4 : 4 ≤ X := hG.hX₀.trans hX
+  have hX1 : 1 ≤ X := by linarith
   have hXpos : 0 < X := by linarith
   have hlogX_pos : 0 < Real.log X := Real.log_pos (by linarith)
   let Ev : Finset ℕ := (Finset.range (Nat.floor X + 1)).filter Even
@@ -232,53 +272,56 @@ theorem goldbach_uniform_lower_bound (hG : GoldbachMeanSquareInput) :
     intro m hm
     rcases Finset.mem_filter.mp hm with ⟨hm_rng, hm_ev, _⟩
     exact Finset.mem_filter.mpr ⟨hm_rng, hm_ev⟩
-  let thresh : ℝ := hG.c₀ * X / (Real.log X) ^ 2
-  have hthresh_pos : 0 < thresh := div_pos (mul_pos hG.hc₀ hXpos) (sq_pos_of_pos hlogX_pos)
-  have hterm_ge : ∀ m ∈ Bad, thresh ^ 2 ≤ ((goldbachCount m : ℝ) - hG.main m) ^ 2 := by
+  let thresh : ℝ := hG.c₀ * X
+  have hthresh_pos : 0 < thresh := mul_pos hG.hc₀ hXpos
+  have hlog_sq_pos : 0 < (Real.log X) ^ 2 := sq_pos_of_pos hlogX_pos
+  have hterm_ge : ∀ m ∈ Bad, thresh ^ 2 ≤ (weightedGoldbachCount m - hG.main m) ^ 2 := by
     intro m hm
     rcases Finset.mem_filter.mp hm with ⟨hm_rng, hm_ev, hm_low, hm_bad⟩
     have hm_le : (m : ℝ) ≤ X := by
       have hm_lt : m < Nat.floor X + 1 := Finset.mem_range.mp hm_rng
       have hm_le_floor : m ≤ Nat.floor X := Nat.lt_succ_iff.mp hm_lt
       exact (Nat.cast_le.mpr hm_le_floor).trans (Nat.floor_le hXpos.le)
+    have hR_lt : weightedGoldbachCount m < thresh := by
+      have hcmp := weightedGoldbachCount_le_goldbachCount_mul_log_sq hm_le hX1
+      have hmul : (goldbachCount m : ℝ) * (Real.log X) ^ 2 < hG.c₀ * X := by
+        have hlt := (lt_div_iff₀ hlog_sq_pos).mp hm_bad
+        exact hlt
+      exact hcmp.trans_lt hmul
     have hmain := hG.main_lower X hX m hm_ev hm_low hm_le
     have h2 : 2 * thresh ≤ hG.main m := by
       calc
-        2 * thresh = 2 * hG.c₀ * X / (Real.log X) ^ 2 := by dsimp only [thresh]; ring
+        2 * thresh = 2 * hG.c₀ * X := by dsimp only [thresh]; ring
         _ ≤ hG.main m := hmain
-    have hdiff : thresh ≤ hG.main m - (goldbachCount m : ℝ) := by
+    have hdiff : thresh ≤ hG.main m - weightedGoldbachCount m := by
       dsimp only [thresh] at *
       linarith
-    have hsq : thresh ^ 2 ≤ (hG.main m - (goldbachCount m : ℝ)) ^ 2 :=
+    have hsq : thresh ^ 2 ≤ (hG.main m - weightedGoldbachCount m) ^ 2 :=
       pow_le_pow_left₀ hthresh_pos.le hdiff 2
     have hsq_eq :
-        (hG.main m - (goldbachCount m : ℝ)) ^ 2 = ((goldbachCount m : ℝ) - hG.main m) ^ 2 := by
+        (hG.main m - weightedGoldbachCount m) ^ 2 = (weightedGoldbachCount m - hG.main m) ^ 2 := by
       ring
     exact hsq.trans_eq hsq_eq
   have hsum_bad :
       (Bad.card : ℝ) * thresh ^ 2 ≤
-        ∑ m ∈ Bad, ((goldbachCount m : ℝ) - hG.main m) ^ 2 := by
+        ∑ m ∈ Bad, (weightedGoldbachCount m - hG.main m) ^ 2 := by
     calc
       (Bad.card : ℝ) * thresh ^ 2 = ∑ _m ∈ Bad, thresh ^ 2 := by
         simp [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ ∑ m ∈ Bad, ((goldbachCount m : ℝ) - hG.main m) ^ 2 := Finset.sum_le_sum hterm_ge
+      _ ≤ ∑ m ∈ Bad, (weightedGoldbachCount m - hG.main m) ^ 2 := Finset.sum_le_sum hterm_ge
   have hsum_le :
-      ∑ m ∈ Bad, ((goldbachCount m : ℝ) - hG.main m) ^ 2 ≤
-        ∑ m ∈ Ev, ((goldbachCount m : ℝ) - hG.main m) ^ 2 :=
+      ∑ m ∈ Bad, (weightedGoldbachCount m - hG.main m) ^ 2 ≤
+        ∑ m ∈ Ev, (weightedGoldbachCount m - hG.main m) ^ 2 :=
     Finset.sum_le_sum_of_subset_of_nonneg hBad_sub (fun _ _ _ => sq_nonneg _)
-  have htotal : (Bad.card : ℝ) * thresh ^ 2 ≤ CB * X ^ 3 / (Real.log X) ^ (A + 4) :=
+  have htotal : (Bad.card : ℝ) * thresh ^ 2 ≤ CA * X ^ 3 / (Real.log X) ^ A :=
     hsum_bad.trans (hsum_le.trans (hms X hX))
-  have hpow4 : (Real.log X) ^ (A + 4) = (Real.log X) ^ A * (Real.log X) ^ (4 : ℕ) := by
-    rw [Real.rpow_add hlogX_pos, ← Real.rpow_natCast (Real.log X) 4]
-    norm_num
-  have hrpowA_pos : 0 < (Real.log X) ^ A := Real.rpow_pos_of_pos hlogX_pos A
   have hthresh_sq_pos : 0 < thresh ^ 2 := sq_pos_of_pos hthresh_pos
   have hdiv :
-      (Bad.card : ℝ) ≤ (CB * X ^ 3 / (Real.log X) ^ (A + 4)) / thresh ^ 2 :=
+      (Bad.card : ℝ) ≤ (CA * X ^ 3 / (Real.log X) ^ A) / thresh ^ 2 :=
     (le_div_iff₀ hthresh_sq_pos).mpr htotal
   refine hdiv.trans_eq ?_
   dsimp only [thresh]
-  rw [hpow4]
+  have hrpowA_pos : 0 < (Real.log X) ^ A := Real.rpow_pos_of_pos hlogX_pos A
   field_simp
 
 /-- Westzynthius's large prime-gap theorem (1931; see Ford–Green–Konyagin–Tao 2016, pp. 935–936):

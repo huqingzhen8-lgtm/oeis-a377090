@@ -42,20 +42,28 @@ def terms(limit):
         previous = candidate
         yield previous
 
-def first_violation(earliest):
-    # e lies in (lo,hi) by its Taylor series; after k=10, ratios are at most 1/11.
-    lo = sum(Fraction(1, factorial(k)) for k in range(11))
-    hi = lo + Fraction(1, 10 * factorial(10))
-    failures = []
-    for d, (n, a) in earliest.items():
-        # d < 4 log(n+2) iff e**d < (n+2)**4.
-        target = (n + 2)**4
+def certifies_violation(d, n, start_k=10):
+    """Return True iff e^d > (n + 2)^4 using adaptive exact rational Taylor brackets."""
+    if d == 0:
+        return False
+    target = (n + 2)**4
+    k = start_k
+    while True:
+        # After order k, tail ratios are strictly bounded by 1/(k + 1).
+        lo = sum(Fraction(1, factorial(j)) for j in range(k + 1))
+        hi = lo + Fraction(1, k * factorial(k))
         if hi**d < target:
-            continue
+            return False
         if lo**d >= target:
-            failures.append((n, a, d))
-        else:
-            raise ArithmeticError(f"Taylor bounds inconclusive at {n}")
+            return True
+        k *= 2
+
+def first_violation(earliest):
+    failures = [
+        (n, a, d)
+        for d, (n, a) in earliest.items()
+        if certifies_violation(d, n)
+    ]
     return min(failures, default=None)
 
 def main():

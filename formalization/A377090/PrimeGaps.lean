@@ -2,15 +2,17 @@ import A377090.Basic
 import A377090.AnalyticInputs
 
 /-!
-# Theorem 3: Prime-Gap Lower Bound and Unbounded Logarithmic Ratio
+# Theorem 3: Asymmetric Signed & Unsigned Prime-Gap Bounds and Unbounded Ratio
 
 This file formalizes Section 4 of the paper:
 
-* **Lemma 4.1** (`prime_gap_twoDeviation_lower_bound`, `prime_gap_deviation_lower_bound`):
+* **Signed Excursion Bound** (`prime_gap_signed_sum_lower_bound`):
   For *any* injective integer sequence `a : ℕ → ℤ` with prime step sizes and any consecutive
-  primes `p < q`,
-  `max_{p ≤ n ≤ q} | |a(n)| - n / 2 | ≥ (q - p) / 8`.
-  This proof is **100% unconditional**, requiring no external analytic hypotheses.
+  primes `p < q`, letting `2*D_+ = sup_{[p,q]} max(0, 2|a(n)| - n)` and
+  `2*D_- = sup_{[p,q]} max(0, n - 2|a(n)|)`, we unconditionally have `D_+ + D_- ≥ (q - p) / 4`
+  (in exact integer form, `q - p ≤ 2 * (d2Plus + d2Minus)`).
+* **Lemma 4.1** (`prime_gap_twoDeviation_lower_bound`, `prime_gap_deviation_lower_bound`):
+  As an immediate corollary, `max_{p ≤ n ≤ q} | |a(n)| - n / 2 | ≥ (q - p) / 8`.
 * **Corollary 4.2** (`deviation_div_log_unbounded`):
   Using Mathlib's Bertrand postulate (`bertrand_consecutive_primes_lt`) together with
   `WestzynthiusInput`, `limsup_{n → ∞} δ(n) / log(n + 2) = ∞`.
@@ -24,9 +26,41 @@ open Finset
 def twoDeviation (a : ℕ → ℤ) (n : ℕ) : ℕ :=
   Int.natAbs (2 * ((a n).natAbs : ℤ) - (n : ℤ))
 
-/-- Deviation `δ(n) = ||a(n)| - n / 2|`. -/
+/-- Integerized doubled positive excursion `max(0, 2 * |a(n)| - n)`. -/
+def twoPosDev (a : ℕ → ℤ) (n : ℕ) : ℕ :=
+  Int.toNat (2 * ((a n).natAbs : ℤ) - (n : ℤ))
+
+/-- Integerized doubled negative excursion `max(0, n - 2 * |a(n)|)`. -/
+def twoNegDev (a : ℕ → ℤ) (n : ℕ) : ℕ :=
+  Int.toNat ((n : ℤ) - 2 * ((a n).natAbs : ℤ))
+
+/-- Real-valued signed deviation `Δ(n) = |a(n)| - n / 2`. -/
+noncomputable def signedDeviation (a : ℕ → ℤ) (n : ℕ) : ℝ :=
+  ((a n).natAbs : ℝ) - (n : ℝ) / 2
+
+/-- Absolute deviation `δ(n) = ||a(n)| - n / 2|`. -/
 noncomputable def deviation (a : ℕ → ℤ) (n : ℕ) : ℝ :=
   |((a n).natAbs : ℝ) - (n : ℝ) / 2|
+
+lemma twoPosDev_le_twoDeviation (a : ℕ → ℤ) (n : ℕ) :
+    twoPosDev a n ≤ twoDeviation a n := by
+  unfold twoPosDev twoDeviation
+  omega
+
+lemma twoNegDev_le_twoDeviation (a : ℕ → ℤ) (n : ℕ) :
+    twoNegDev a n ≤ twoDeviation a n := by
+  unfold twoNegDev twoDeviation
+  omega
+
+lemma two_mul_natAbs_le_add_twoPosDev (a : ℕ → ℤ) (n : ℕ) :
+    2 * (a n).natAbs ≤ n + twoPosDev a n := by
+  unfold twoPosDev
+  omega
+
+lemma le_two_mul_natAbs_add_twoNegDev (a : ℕ → ℤ) (n : ℕ) :
+    n ≤ 2 * (a n).natAbs + twoNegDev a n := by
+  unfold twoNegDev
+  omega
 
 theorem deviation_eq_twoDeviation_div_two (a : ℕ → ℤ) (n : ℕ) :
     deviation a n = (twoDeviation a n : ℝ) / 2 := by
@@ -54,33 +88,56 @@ theorem deviation_eq_twoDeviation_div_two (a : ℕ → ℤ) (n : ℕ) :
               field_simp
   exact hdiv.symm
 
-/-- **Lemma 4.1 (Pure integer version, zero external assumptions)**:
+private lemma between_natAbs_of_bounds {p q d2P d2M i a b : ℕ}
+    (hiL : p + d2M ≤ i) (hiU : i < q - d2P)
+    (h1 : 2 * a ≤ i + d2P) (h2 : 2 * b ≤ (i + 1) + d2P)
+    (h3 : i ≤ 2 * a + d2M) (h4 : i + 1 ≤ 2 * b + d2M) :
+    p < a + b ∧ a + b < q := by
+  omega
+
+private lemma signed_sum_finish {p q d2P d2M L U kMin kMax mMin mMax Scard : ℕ}
+    (hLU : L < U) (hL : L = p + d2M) (hU : U = q - d2P)
+    (hScard : Scard = U - L + 1) (hcard : Scard ≤ mMax - mMin + 1) (hm : mMin ≤ mMax)
+    (hkMin : L ≤ kMin) (hkMax : kMax ≤ U)
+    (hnegMin : kMin ≤ 2 * mMin + d2M) (hposMax : 2 * mMax ≤ kMax + d2P) :
+    q - p ≤ 2 * (d2P + d2M) := by
+  omega
+
+/-- **Asymmetric Signed Excursion Bound (Pure integer version, zero external assumptions)**:
 For any injective `a : ℕ → ℤ` with prime adjacent steps and any consecutive primes `p < q`,
-`q - p ≤ 4 * max_{p ≤ n ≤ q} (2 * δ(n))`. -/
-theorem prime_gap_twoDeviation_lower_bound (a : ℕ → ℤ)
+`q - p ≤ 2 * (sup_{[p,q]} twoPosDev a + sup_{[p,q]} twoNegDev a)`, i.e., `D_+ + D_- ≥ (q - p) / 4`. -/
+theorem prime_gap_signed_sum_lower_bound (a : ℕ → ℤ)
     (hinj : Function.Injective a)
     (hstep : ∀ n : ℕ, Nat.Prime (a (n + 1) - a n).natAbs)
     {p q : ℕ} (hpq : p < q)
     (hconsec : ∀ r : ℕ, p < r → r < q → ¬Nat.Prime r) :
-    q - p ≤ 4 * (Finset.Icc p q).sup (twoDeviation a) := by
-  let d2 : ℕ := (Finset.Icc p q).sup (twoDeviation a)
-  let L : ℕ := p + d2
-  let U : ℕ := q - d2
+    q - p ≤ 2 * ((Finset.Icc p q).sup (twoPosDev a) + (Finset.Icc p q).sup (twoNegDev a)) := by
+  let d2Plus : ℕ := (Finset.Icc p q).sup (twoPosDev a)
+  let d2Minus : ℕ := (Finset.Icc p q).sup (twoNegDev a)
+  let L : ℕ := p + d2Minus
+  let U : ℕ := q - d2Plus
   by_cases hLU : U ≤ L
   · dsimp only [L, U] at hLU
     omega
   have hL_lt_U : L < U := lt_of_not_ge hLU
-  have htwoDev_le : ∀ k : ℕ, p ≤ k → k ≤ q → twoDeviation a k ≤ d2 := fun k hpk hkq =>
-    Finset.le_sup (f := twoDeviation a) (Finset.mem_Icc.mpr ⟨hpk, hkq⟩)
+  have hpos_le : ∀ k : ℕ, p ≤ k → k ≤ q → twoPosDev a k ≤ d2Plus := fun k hpk hkq =>
+    Finset.le_sup (f := twoPosDev a) (Finset.mem_Icc.mpr ⟨hpk, hkq⟩)
+  have hneg_le : ∀ k : ℕ, p ≤ k → k ≤ q → twoNegDev a k ≤ d2Minus := fun k hpk hkq =>
+    Finset.le_sup (f := twoNegDev a) (Finset.mem_Icc.mpr ⟨hpk, hkq⟩)
   have hbetween : ∀ i : ℕ, L ≤ i → i < U →
       p < (a i).natAbs + (a (i + 1)).natAbs ∧ (a i).natAbs + (a (i + 1)).natAbs < q := by
     intro i hiL hiU
     have hi_bounds : p ≤ i ∧ i ≤ q := ⟨by omega, by omega⟩
     have hi1_bounds : p ≤ i + 1 ∧ i + 1 ≤ q := ⟨by omega, by omega⟩
-    have hdev_i : twoDeviation a i ≤ d2 := htwoDev_le i hi_bounds.1 hi_bounds.2
-    have hdev_i1 : twoDeviation a (i + 1) ≤ d2 := htwoDev_le (i + 1) hi1_bounds.1 hi1_bounds.2
-    unfold twoDeviation at hdev_i hdev_i1
-    omega
+    have hpos_i : 2 * (a i).natAbs ≤ i + d2Plus :=
+      le_trans (two_mul_natAbs_le_add_twoPosDev a i) (Nat.add_le_add_left (hpos_le i hi_bounds.1 hi_bounds.2) _)
+    have hpos_i1 : 2 * (a (i + 1)).natAbs ≤ (i + 1) + d2Plus :=
+      le_trans (two_mul_natAbs_le_add_twoPosDev a (i + 1)) (Nat.add_le_add_left (hpos_le (i + 1) hi1_bounds.1 hi1_bounds.2) _)
+    have hneg_i : i ≤ 2 * (a i).natAbs + d2Minus :=
+      le_trans (le_two_mul_natAbs_add_twoNegDev a i) (Nat.add_le_add_left (hneg_le i hi_bounds.1 hi_bounds.2) _)
+    have hneg_i1 : i + 1 ≤ 2 * (a (i + 1)).natAbs + d2Minus :=
+      le_trans (le_two_mul_natAbs_add_twoNegDev a (i + 1)) (Nat.add_le_add_left (hneg_le (i + 1) hi1_bounds.1 hi1_bounds.2) _)
+    exact between_natAbs_of_bounds (d2P := d2Plus) (d2M := d2Minus) hiL hiU hpos_i hpos_i1 hneg_i hneg_i1
   have hsame_adj : ∀ i : ℕ, L ≤ i → i < U →
       (0 < a i ∧ 0 < a (i + 1)) ∨ (a i < 0 ∧ a (i + 1) < 0) := by
     intro i hiL hiU
@@ -156,16 +213,43 @@ theorem prime_gap_twoDeviation_lower_bound (a : ℕ → ℤ)
   obtain ⟨kMax, hkMax_Icc, hkMax_eq⟩ := Finset.mem_image.mp (Finset.max'_mem S hS_ne)
   have hkMin_bounds := Finset.mem_Icc.mp hkMin_Icc
   have hkMax_bounds := Finset.mem_Icc.mp hkMax_Icc
-  have hdevMin : twoDeviation a kMin ≤ d2 := htwoDev_le kMin (by omega) (by omega)
-  have hdevMax : twoDeviation a kMax ≤ d2 := htwoDev_le kMax (by omega) (by omega)
-  unfold twoDeviation at hdevMin hdevMax
-  dsimp only [mMin, mMax] at hcard_le hkMin_eq hkMax_eq hmMinMax
-  rw [← hkMin_eq, ← hkMax_eq] at hcard_le hmMinMax
-  rw [hS_card] at hcard_le
+  have hkMin_pq : p ≤ kMin ∧ kMin ≤ q :=
+    ⟨Nat.le_trans (Nat.le_add_right p d2Minus) hkMin_bounds.1,
+     Nat.le_trans hkMin_bounds.2 (Nat.sub_le q d2Plus)⟩
+  have hkMax_pq : p ≤ kMax ∧ kMax ≤ q :=
+    ⟨Nat.le_trans (Nat.le_add_right p d2Minus) hkMax_bounds.1,
+     Nat.le_trans hkMax_bounds.2 (Nat.sub_le q d2Plus)⟩
+  have hnegMin : kMin ≤ 2 * mMin + d2Minus := by
+    have := le_trans (le_two_mul_natAbs_add_twoNegDev a kMin)
+      (Nat.add_le_add_left (hneg_le kMin hkMin_pq.1 hkMin_pq.2) _)
+    simpa [mMin, hkMin_eq] using this
+  have hposMax : 2 * mMax ≤ kMax + d2Plus := by
+    have := le_trans (two_mul_natAbs_le_add_twoPosDev a kMax)
+      (Nat.add_le_add_left (hpos_le kMax hkMax_pq.1 hkMax_pq.2) _)
+    simpa [mMax, hkMax_eq] using this
+  exact signed_sum_finish hL_lt_U rfl rfl hS_card hcard_le hmMinMax hkMin_bounds.1 hkMax_bounds.2
+    hnegMin hposMax
+
+/-- **Lemma 4.1 (Pure integer version, zero external assumptions)**:
+For any injective `a : ℕ → ℤ` with prime adjacent steps and any consecutive primes `p < q`,
+`q - p ≤ 4 * max_{p ≤ n ≤ q} (2 * δ(n))`. -/
+theorem prime_gap_twoDeviation_lower_bound (a : ℕ → ℤ)
+    (hinj : Function.Injective a)
+    (hstep : ∀ n : ℕ, Nat.Prime (a (n + 1) - a n).natAbs)
+    {p q : ℕ} (hpq : p < q)
+    (hconsec : ∀ r : ℕ, p < r → r < q → ¬Nat.Prime r) :
+    q - p ≤ 4 * (Finset.Icc p q).sup (twoDeviation a) := by
+  have hsigned := prime_gap_signed_sum_lower_bound a hinj hstep hpq hconsec
+  have hplus : (Finset.Icc p q).sup (twoPosDev a) ≤ (Finset.Icc p q).sup (twoDeviation a) :=
+    Finset.sup_le fun k hk =>
+      le_trans (twoPosDev_le_twoDeviation a k) (Finset.le_sup (f := twoDeviation a) hk)
+  have hminus : (Finset.Icc p q).sup (twoNegDev a) ≤ (Finset.Icc p q).sup (twoDeviation a) :=
+    Finset.sup_le fun k hk =>
+      le_trans (twoNegDev_le_twoDeviation a k) (Finset.le_sup (f := twoDeviation a) hk)
   omega
 
 /-- **Lemma 4.1 (Real-valued version, zero external assumptions)**:
-There exists `n ∈ [p, q]` with `deviation a n ≥ (q - p) / 8`. -/
+There exists `n ∈ [p, q]` with `δ(n) ≥ (q - p) / 8`. -/
 theorem prime_gap_deviation_lower_bound (a : ℕ → ℤ)
     (hinj : Function.Injective a)
     (hstep : ∀ n : ℕ, Nat.Prime (a (n + 1) - a n).natAbs)

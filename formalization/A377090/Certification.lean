@@ -11,6 +11,8 @@ earliest logarithmic violation `n = 370313`, `a(n) = -185183`:
 * Equivalence `deviation < 2 * log (n + 2) ↔ exp d < (n + 2)^4` and rational certificates;
 * Monotonicity reduction (`earliest_index_monotonicity`): checking the first index of each
   distinct integer `d = |2 * |a(n)| - n|` suffices;
+* Kernel `decide` certification (`earliest_51_bounds_certified`) of all `51` non-violating
+  doubled-deviation values `d ∈ {0..48, 50, 51}` occurring in `0 ≤ n < 370313`;
 * Rigorous proof of `2 * log (370315) < |185183 - 370313 / 2| = 26.5`;
 * Rigorous proof that `[370261, 370373]` is a prime gap of width `112`.
 -/
@@ -29,6 +31,9 @@ def taylorHi : ℚ :=
 
 theorem taylorLo_pos : (0 : ℚ) < taylorLo := by
   norm_num [taylorLo, Finset.sum_range_succ, Nat.factorial]
+
+theorem taylorHi_le_68_25 : taylorHi ≤ (68 / 25 : ℚ) := by
+  norm_num [taylorHi, taylorLo, Finset.sum_range_succ, Nat.factorial]
 
 theorem taylorLo_lt_exp_one : (taylorLo : ℝ) < Real.exp 1 := by
   have hsum : ∑ i ∈ Finset.range 12, (1 : ℝ) ^ i / (Nat.factorial i : ℝ) ≤ Real.exp 1 :=
@@ -124,6 +129,27 @@ theorem taylorHi_certifies_bound (a : ℤ) (n : ℕ)
     exact_mod_cast hcert
   linarith [hexp_d, hpow, hcertR]
 
+/-- Soundness using the coarse upper bound `68 / 25 ≥ taylorHi`:
+if `68 ^ d < 25 ^ d * (n + 2)^4`, then `| |a| - n/2 | < 2 * log (n + 2)`. -/
+theorem coarse68_25_certifies_bound (a : ℤ) (n : ℕ)
+    (hcert : 68 ^ Int.natAbs (2 * (a.natAbs : ℤ) - (n : ℤ)) <
+      25 ^ Int.natAbs (2 * (a.natAbs : ℤ) - (n : ℤ)) * (n + 2) ^ 4) :
+    |((a.natAbs : ℝ) - (n : ℝ) / 2)| < 2 * Real.log ((n : ℝ) + 2) := by
+  apply taylorHi_certifies_bound
+  let d : ℕ := Int.natAbs (2 * (a.natAbs : ℤ) - (n : ℤ))
+  have hmono : taylorHi ^ d ≤ (68 / 25 : ℚ) ^ d :=
+    pow_le_pow_left₀ (by
+      have : (0 : ℚ) ≤ taylorLo := taylorLo_pos.le
+      unfold taylorHi; positivity) taylorHi_le_68_25 d
+  have h68 : (68 / 25 : ℚ) ^ d < ((n : ℚ) + 2) ^ 4 := by
+    have hcertQ : ((68 : ℚ) ^ d) < (25 : ℚ) ^ d * ((n : ℚ) + 2) ^ 4 := by
+      dsimp only [d]
+      exact_mod_cast hcert
+    have h25 : (0 : ℚ) < (25 : ℚ) ^ d := by positivity
+    rw [div_pow, div_lt_iff₀ h25]
+    simpa [mul_comm] using hcertQ
+  exact lt_of_le_of_lt hmono h68
+
 /-- Soundness of the lower-bound rational violation check `((n + 2)^4 ≤ taylorLo ^ d)` for `d ≥ 1`. -/
 theorem taylorLo_certifies_violation (a : ℤ) (n : ℕ)
     (hd : 1 ≤ Int.natAbs (2 * (a.natAbs : ℤ) - (n : ℤ)))
@@ -155,6 +181,42 @@ theorem earliest_index_monotonicity (a : ℕ → ℤ) {n₁ n₂ : ℕ} (hn : n�
     have : (n₁ : ℝ) ≤ (n₂ : ℝ) := by exact_mod_cast hn
     linarith
   linarith
+
+/-- Earliest occurrence table `(d, n_d, a_{n_d})` of all `51` doubled-deviation values appearing
+in `0 ≤ n < 370313`. -/
+def earliest51Table : List (ℕ × ℕ × ℤ) :=
+  [ (0, 0, 0), (1, 3, 1), (2, 6, -4), (3, 1, 2), (4, 20, -12),
+    (5, 7, -6), (6, 30, 18), (7, 117, -62), (8, 124, 58), (9, 529, 269),
+    (10, 326, 158), (11, 535, -262), (12, 530, 271), (13, 1137, 575), (14, 1142, -564),
+    (15, 1345, -680), (16, 1342, -679), (17, 5363, 2690), (18, 5370, -2676), (19, 9567, 4793),
+    (20, 9568, -4794), (21, 16161, 8091), (22, 15706, 7864), (23, 15709, -7843), (24, 19638, 9831),
+    (25, 19635, 9830), (26, 19640, -9807), (27, 25501, 12737), (28, 31420, -15724), (29, 31427, -15728),
+    (30, 31424, -15727), (31, 31431, -15731), (32, 31428, -15730), (33, 31425, -15729), (34, 31432, -15733),
+    (35, 31429, -15732), (36, 134546, -67291), (37, 31433, -15735), (38, 31430, -15734), (39, 155959, 77999),
+    (40, 31436, 15698), (41, 155963, 78002), (42, 155960, 78001), (43, 155969, -77963), (44, 155964, 78004),
+    (45, 360697, 180371), (46, 370304, -185175), (47, 360701, 180374), (48, 360702, -180375), (50, 370312, -185181),
+    (51, 370309, -185180) ]
+
+def checkEarliestEntry (entry : ℕ × ℕ × ℤ) : Bool :=
+  let (d, n, a) := entry
+  decide (Int.natAbs (2 * (a.natAbs : ℤ) - (n : ℤ)) = d ∧ 68 ^ d < 25 ^ d * (n + 2) ^ 4)
+
+theorem earliest_51_kernel_check : earliest51Table.all checkEarliestEntry = true := by
+  decide
+
+/-- Kernel-verified theorem: all `51` non-violating entries in `earliest51Table` strictly satisfy
+Hasler's bound `| |a| - n/2 | < 2 * log (n + 2)`. -/
+theorem earliest_51_bounds_certified :
+    ∀ entry ∈ earliest51Table,
+      let (_, n, a) := entry
+      |((a.natAbs : ℝ) - (n : ℝ) / 2)| < 2 * Real.log ((n : ℝ) + 2) := by
+  intro ⟨d, n, a⟩ hmem
+  have hall := List.all_eq_true.mp earliest_51_kernel_check (d, n, a) hmem
+  dsimp [checkEarliestEntry] at hall
+  simp only [decide_eq_true_eq] at hall
+  apply coarse68_25_certifies_bound a n
+  rw [hall.1]
+  exact hall.2
 
 /-- Certified strict logarithmic violation at `n = 370313`, `a(n) = -185183` (purely rational). -/
 theorem counterexample_inequality_370313 :
